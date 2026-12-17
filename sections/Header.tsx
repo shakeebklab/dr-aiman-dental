@@ -50,7 +50,7 @@ export function Header() {
       initial={{ y: -40, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="sticky top-0 z-50 border-b border-[#0E384C1A] bg-[#EFF8FF]/95 backdrop-blur-md"
+      className="sticky top-0 z-50 border-b border-[#0E384C1A] bg-[#EFF8FF]/95"
     >
       <div
         className={cn(

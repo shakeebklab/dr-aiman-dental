@@ -3,6 +3,7 @@ import { Lato } from "next/font/google";
 import { BackToTop } from "@/components/BackToTop";
 import { BookingProvider } from "@/components/BookingProvider";
 import { ChatWidget } from "@/components/ChatWidget";
+import { DentalLoader } from "@/components/DentalLoader";
 import { MotionProvider } from "@/components/MotionProvider";
 import { ScrollProgress } from "@/components/ScrollProgress";
 import { CLINIC_CONFIG } from "@/lib/data";
@@ -30,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${lato.variable} antialiased`}>
       <body className="site-shell">
+        <DentalLoader />
         <MotionProvider>
           <BookingProvider>
             <ScrollProgress />
