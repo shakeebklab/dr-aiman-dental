@@ -8,7 +8,7 @@ import { ArrowUpRight, Clock3, PhoneCall, ShieldCheck, Sparkles, Star } from "lu
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
-import { clinic } from "@/lib/data";
+import { CLINIC_CONFIG, clinic } from "@/lib/data";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -31,7 +31,7 @@ export function Hero() {
       <Container className="grid items-center gap-10 pb-8 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-0 lg:pt-16">
         <div className="max-w-[720px]">
           <Reveal>
-            <span className="subheading">Dr. Aiman Dental Care</span>
+            <span className="subheading">{CLINIC_CONFIG.clinicName}</span>
           </Reveal>
           <h1 className="max-w-[760px] text-[26px] font-bold leading-[1.08] tracking-[-0.02em] text-[#0E384C] sm:text-[44px] lg:text-[58px] xl:text-[64px]">
             {headline.map((line, index) => (
@@ -91,8 +91,8 @@ export function Hero() {
             className="hero-portrait"
           >
             <Image
-              src="/dr-aiman-hero.png"
-              alt="Dr. Aiman, lead dentist"
+              src={CLINIC_CONFIG.leadDoctorImage}
+              alt={`${CLINIC_CONFIG.leadDoctorName}, ${CLINIC_CONFIG.leadDoctorTitle}`}
               fill
               priority
               sizes="(min-width: 1320px) 600px, (min-width: 1024px) 46vw, 100vw"
@@ -115,7 +115,7 @@ export function Hero() {
             >
               <div className="relative h-12 w-12 overflow-hidden rounded-2xl sm:h-14 sm:w-14">
                 <Image
-                  src="/dr-aiman-hero.png"
+                  src={CLINIC_CONFIG.leadDoctorImage}
                   alt=""
                   fill
                   priority
@@ -124,8 +124,8 @@ export function Hero() {
                 />
               </div>
               <div>
-                <p className="text-sm font-semibold text-[#0E384C]">Dr. Aiman</p>
-                <p className="text-xs text-[#527282]">Dental surgeon</p>
+                <p className="text-sm font-semibold text-[#0E384C]">{CLINIC_CONFIG.leadDoctorName}</p>
+                <p className="text-xs text-[#527282]">{CLINIC_CONFIG.leadDoctorTitle}</p>
               </div>
             </motion.div>
 

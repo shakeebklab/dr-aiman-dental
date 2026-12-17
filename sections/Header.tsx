@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
-import { navigation } from "@/lib/data";
+import { CLINIC_CONFIG, navigation } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import { useActiveSection } from "@/hooks/useActiveSection";
 
@@ -64,15 +64,15 @@ export function Header() {
             scrolled ? "min-h-[72px] sm:min-h-[80px]" : "min-h-[78px] sm:min-h-[92px]",
           )}
         >
-          <Link href="#home" className="group shrink-0" aria-label="Dr. Aiman Dental Care home">
+          <Link href="#home" className="group shrink-0" aria-label={`${CLINIC_CONFIG.clinicName} home`}>
             <span className="flex items-center gap-2.5 text-[24px] font-bold tracking-[-0.03em] text-[#0E384C] sm:gap-3 sm:text-[32px]">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1E84B5] text-base text-white transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-105 sm:h-11 sm:w-11 sm:text-lg">
-                D
+                {CLINIC_CONFIG.brandInitial}
               </span>
               <span className="leading-none">
-                Dr. Aiman
+                {CLINIC_CONFIG.brandPrimary}
                 <span className="mt-1 block text-[10px] font-medium tracking-[0.12em] text-[#527282] uppercase sm:text-xs">
-                  Dental Care
+                  {CLINIC_CONFIG.brandSecondary}
                 </span>
               </span>
             </span>

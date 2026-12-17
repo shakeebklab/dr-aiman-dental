@@ -2,7 +2,7 @@
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
 import { SocialIcon } from "@/components/SocialIcon";
-import { clinic, navigation, socialLinks } from "@/lib/data";
+import { CLINIC_CONFIG, clinic, navigation, socialLinks } from "@/lib/data";
 
 const linkClass =
   "visually-muted inline-block transition-all duration-300 hover:translate-x-1 hover:text-[#5FB7E0]";
@@ -16,12 +16,14 @@ export function Footer() {
             <div>
               <Link href="#home" className="group flex items-start gap-3 text-white sm:gap-4">
                 <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1E84B5] text-base text-white transition-transform duration-500 group-hover:rotate-[-8deg] sm:h-11 sm:w-11 sm:text-lg">
-                  D
+                  {CLINIC_CONFIG.brandInitial}
                 </span>
                 <span className="max-w-[220px] leading-[0.95]">
-                  <span className="block text-[24px] font-bold tracking-[-0.03em] sm:text-[30px]">Dr. Aiman</span>
+                  <span className="block text-[24px] font-bold tracking-[-0.03em] sm:text-[30px]">
+                    {CLINIC_CONFIG.brandPrimary}
+                  </span>
                   <span className="mt-2 block text-[24px] font-bold tracking-[-0.03em] sm:text-[30px]">
-                    Dental Care
+                    {CLINIC_CONFIG.brandSecondary}
                   </span>
                 </span>
               </Link>
@@ -92,7 +94,7 @@ export function Footer() {
 
         <div className="flex flex-col gap-4 pt-8 text-sm text-white/72 md:flex-row md:items-center md:justify-between">
           <p>Copyright © {new Date().getFullYear()} {clinic.name}. All Rights Reserved.</p>
-          <div className="flex flex-wrap gap-6 md:pr-20">
+          <div className="flex flex-wrap gap-6 md:px-16">
             <Link href="#home" className="hover:text-[#5FB7E0]">
               Home
             </Link>

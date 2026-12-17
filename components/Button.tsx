@@ -8,14 +8,15 @@ type ButtonProps = {
   className?: string;
   variant?: "primary" | "light" | "ghost";
 } & (
-  | { href: string; type?: never; disabled?: never }
-  | { href?: never; type: "submit" | "button"; disabled?: boolean }
+  | { href: string; type?: never; disabled?: never; onClick?: never }
+  | { href?: never; type: "submit" | "button"; disabled?: boolean; onClick?: () => void }
 );
 
 export function Button({
   href,
   type,
   disabled,
+  onClick,
   children,
   className,
   variant = "primary",
@@ -45,7 +46,7 @@ export function Button({
   }
 
   return (
-    <button type={type} disabled={disabled} className={classes}>
+    <button type={type} disabled={disabled} onClick={onClick} className={classes}>
       {content}
     </button>
   );

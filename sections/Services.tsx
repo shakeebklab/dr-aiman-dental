@@ -1,4 +1,7 @@
-﻿import { ArrowRight } from "lucide-react";
+﻿"use client";
+
+import { ArrowRight } from "lucide-react";
+import { useBooking } from "@/components/BookingProvider";
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
@@ -6,6 +9,8 @@ import { SectionHeading } from "@/components/SectionHeading";
 import { services } from "@/lib/data";
 
 export function Services() {
+  const { jumpToBooking } = useBooking();
+
   return (
     <section id="services" className="page-section section-soft section-spacing">
       <Container>
@@ -29,6 +34,10 @@ export function Services() {
                 <p className="mt-4 flex-1">{service.description}</p>
                 <a
                   href="#contact"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    jumpToBooking({ service: service.title, tab: "request" });
+                  }}
                   className="mt-7 inline-flex items-center gap-2 self-start font-semibold text-[#0E384C] hover:text-[#1E84B5]"
                 >
                   Book This Service

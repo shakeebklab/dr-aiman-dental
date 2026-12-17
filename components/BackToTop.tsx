@@ -25,7 +25,7 @@ export function BackToTop() {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.8 }}
           transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed bottom-5 right-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-[#1E84B5] text-white shadow-[0_16px_30px_rgba(30,132,181,0.3)] hover:bg-[#0E384C] sm:bottom-8 sm:right-8 sm:h-14 sm:w-14"
+          className="fixed bottom-5 left-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-[#1E84B5] text-white shadow-[0_16px_30px_rgba(30,132,181,0.3)] hover:bg-[#0E384C] sm:bottom-8 sm:left-8 sm:h-14 sm:w-14"
         >
           <ArrowUp className="h-5 w-5" strokeWidth={2.4} />
         </motion.a>
