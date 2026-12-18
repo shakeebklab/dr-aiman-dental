@@ -1,4 +1,7 @@
-﻿import Link from "next/link";
+﻿"use client";
+
+import Link from "next/link";
+import { useBooking } from "@/components/BookingProvider";
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
 import { SocialIcon } from "@/components/SocialIcon";
@@ -8,6 +11,8 @@ const linkClass =
   "visually-muted inline-block text-[15px] transition-colors duration-200 hover:text-[#5FD3F3]";
 
 export function Footer() {
+  const { jumpToBooking } = useBooking();
+
   return (
     <footer className="footer page-section text-white">
       <Container className="pb-14 pt-16 sm:pt-20">
@@ -112,12 +117,20 @@ export function Footer() {
             <Link href="#services" className="hover:text-[#5FD3F3]">
               Services
             </Link>
-            <Link href="#contact" className="hover:text-[#5FD3F3]">
+            <button
+              type="button"
+              onClick={() => jumpToBooking({ tab: "book" })}
+              className="cursor-pointer hover:text-[#5FD3F3]"
+            >
               Book Appointment
-            </Link>
-            <Link href="/admin" className="font-semibold text-[#5FD3F3] hover:text-white">
-              Doctor Portal
-            </Link>
+            </button>
+            <button
+              type="button"
+              onClick={() => jumpToBooking({ tab: "track" })}
+              className="cursor-pointer font-semibold text-[#5FD3F3] hover:text-white"
+            >
+              Track Status
+            </button>
           </div>
         </div>
       </Container>

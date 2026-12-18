@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { ArrowRight, Clock3 } from "lucide-react";
+import { ArrowRight, Clock3, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useBooking } from "@/components/BookingProvider";
 import { Button } from "@/components/Button";
@@ -20,12 +20,13 @@ const iconBySlug = Object.fromEntries(defaultServices.map((s) => [s.slug, s.icon
 export function Services() {
   const { jumpToBooking } = useBooking();
   const [liveServices, setLiveServices] = useState<DynamicServiceItem[]>(() =>
-    defaultServices.map((s) => ({
+    defaultServices.map((s, idx) => ({
       slug: s.slug,
       title: s.title,
       description: s.description,
       priceRange: s.priceRange,
       duration: s.duration,
+      sortOrder: idx + 1,
     })),
   );
 
@@ -51,25 +52,30 @@ export function Services() {
               title="High Quality Services for You"
               description="Preventive, restorative, and cosmetic treatments delivered with modern tools, transparent live pricing, and a gentle, personal touch."
             />
-            <Button href="#contact" variant="ghost" className="self-start lg:self-auto">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => jumpToBooking({ tab: "book" })}
+              className="self-start lg:self-auto"
+            >
               Book a Consultation
             </Button>
           </div>
         </Reveal>
 
-        {/* Architectural 2x2 hairline-divided treatment ledger */}
         <Reveal delay={0.12}>
           <div className="mt-10 grid overflow-hidden rounded-[28px] border border-[#0B2A38]/10 bg-white shadow-[0_20px_54px_rgba(11,42,56,0.06)] sm:mt-12 md:grid-cols-2">
             {liveServices.map((service, index) => {
-              const Icon = iconBySlug[service.slug] ?? defaultServices[0].icon;
+              const Icon = iconBySlug[service.slug] ?? Sparkles;
+              const isRightColumn = index % 2 === 1;
               return (
                 <article
                   key={service.slug}
                   className={cn(
                     "group flex h-full flex-col p-7 transition-colors duration-300 hover:bg-[#F7FBFD] sm:p-9",
                     index >= 1 && "border-t border-[#0B2A38]/10",
-                    index === 1 && "md:border-t-0 md:border-l",
-                    index === 3 && "md:border-l",
+                    index === 1 && "md:border-t-0",
+                    isRightColumn && "md:border-l md:border-[#0B2A38]/10",
                   )}
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -95,25 +101,18 @@ export function Services() {
                     {service.description}
                   </p>
 
-                  <div className="mt-7 flex items-center justify-between gap-4 border-t border-[#0B2A38]/8 pt-5">
+                  <div className="mt-7 border-t border-[#0B2A38]/8 pt-5">
                     <a
                       href="#contact"
                       onClick={(event) => {
                         event.preventDefault();
-                        jumpToBooking({ service: service.title, tab: "request" });
+                        jumpToBooking({ service: service.title, tab: "book" });
                       }}
                       className="inline-flex items-center gap-2 text-[14.5px] font-semibold text-[#1574A3] hover:text-[#0B2A38]"
                     >
                       Book This Service
                       <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                     </a>
-                    <button
-                      type="button"
-                      onClick={() => jumpToBooking({ service: service.title, tab: "live" })}
-                      className="cursor-pointer text-xs font-semibold text-[#4A6572] underline decoration-[#0B2A38]/20 underline-offset-4 hover:text-[#0B2A38] hover:decoration-[#0B2A38]"
-                    >
-                      Live Slots
-                    </button>
                   </div>
                 </article>
               );

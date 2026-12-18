@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { services } from "@/lib/data";
 
-export type BookingTab = "request" | "live";
+export type BookingTab = "book" | "track";
 
 interface BookingContextValue {
   selectedService: string;
@@ -14,26 +14,43 @@ interface BookingContextValue {
   setPreferredDate: (date: string) => void;
   preferredTime: string;
   setPreferredTime: (time: string) => void;
+  trackingCode: string;
+  setTrackingCode: (code: string) => void;
+  trackingEmail: string;
+  setTrackingEmail: (email: string) => void;
   selectionVersion: number;
   jumpToBooking: (options?: {
     service?: string;
     tab?: BookingTab;
     date?: string;
     time?: string;
+    trackingCode?: string;
+    trackingEmail?: string;
   }) => void;
 }
 
 const BookingContext = createContext<BookingContextValue | null>(null);
 
 export function BookingProvider({ children }: { children: ReactNode }) {
-  const [selectedService, setSelectedService] = useState(services[0]?.title ?? "General dental care");
-  const [activeTab, setActiveTab] = useState<BookingTab>("request");
+  const [selectedService, setSelectedService] = useState(
+    services[0]?.title ?? "General dental care",
+  );
+  const [activeTab, setActiveTab] = useState<BookingTab>("book");
   const [preferredDate, setPreferredDate] = useState("");
-  const [preferredTime, setPreferredTime] = useState("10:30 AM – 11:30 AM");
+  const [preferredTime, setPreferredTime] = useState("");
+  const [trackingCode, setTrackingCode] = useState("");
+  const [trackingEmail, setTrackingEmail] = useState("");
   const [selectionVersion, setSelectionVersion] = useState(0);
 
   const jumpToBooking = useCallback(
-    (options?: { service?: string; tab?: BookingTab; date?: string; time?: string }) => {
+    (options?: {
+      service?: string;
+      tab?: BookingTab;
+      date?: string;
+      time?: string;
+      trackingCode?: string;
+      trackingEmail?: string;
+    }) => {
       if (options?.service) {
         setSelectedService(options.service);
       }
@@ -45,6 +62,12 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       }
       if (options?.time !== undefined) {
         setPreferredTime(options.time);
+      }
+      if (options?.trackingCode !== undefined) {
+        setTrackingCode(options.trackingCode);
+      }
+      if (options?.trackingEmail !== undefined) {
+        setTrackingEmail(options.trackingEmail);
       }
       setSelectionVersion((v) => v + 1);
 
@@ -67,6 +90,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         setPreferredDate,
         preferredTime,
         setPreferredTime,
+        trackingCode,
+        setTrackingCode,
+        trackingEmail,
+        setTrackingEmail,
         selectionVersion,
         jumpToBooking,
       }}

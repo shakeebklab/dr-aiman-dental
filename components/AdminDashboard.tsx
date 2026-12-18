@@ -3,16 +3,21 @@
 import Link from "next/link";
 import {
   ArrowLeft,
+  BarChart3,
   Calendar,
   CalendarOff,
+  Check,
   CheckCircle2,
   Clock,
   Database,
   DollarSign,
+  Download,
   Eye,
   EyeOff,
   Lock,
   LogOut,
+  Pencil,
+  Plus,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -22,10 +27,16 @@ import {
   XCircle,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { AdminAnalytics } from "@/components/AdminAnalytics";
 import {
   CLINIC_DATA_EVENT,
+  createClinicService,
+  createClinicTimeSlot,
   deleteAppointment,
+  deleteClinicService,
+  deleteClinicTimeSlot,
   fetchBlockedDates,
+  fetchClinicTimeSlots,
   fetchDynamicServices,
   fetchUnavailableSlots,
   isSupabaseConfigured,
@@ -33,18 +44,20 @@ import {
   toggleBlockedDate,
   toggleBlockedSlot,
   updateAppointmentStatus,
-  updateServicePricing,
+  updateClinicService,
+  updateClinicTimeSlot,
   type AppointmentRecord,
   type AppointmentStatus,
   type BlockedDateItem,
+  type ClinicTimeSlot,
   type DynamicServiceItem,
   type SlotUnavailableReason,
 } from "@/lib/clinic-store";
-import { CLINIC_CONFIG, TIME_SLOTS } from "@/lib/data";
+import { CLINIC_CONFIG } from "@/lib/data";
 import { getSupabaseClient } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type AdminTab = "appointments" | "pricing" | "availability";
+type AdminTab = "analytics" | "appointments" | "pricing" | "availability";
 
 const STATUS_BADGE: Record<AppointmentStatus, string> = {
   pending: "bg-amber-50 text-amber-800 border-amber-200",
@@ -54,17 +67,21 @@ const STATUS_BADGE: Record<AppointmentStatus, string> = {
 };
 
 const TAB_META: Record<AdminTab, { title: string; subtitle: string }> = {
+  analytics: {
+    title: "Overview & Analytics",
+    subtitle: "Track estimated sales, booking volume, conversion rate, and peak clinic hours.",
+  },
   appointments: {
     title: "Appointments",
-    subtitle: "Review incoming patient requests, confirm visits, or cancel to reopen slots.",
+    subtitle: "Review patient bookings, verify reference codes, confirm visits, or reopen slots.",
   },
   pricing: {
     title: "Services & Pricing",
-    subtitle: "Edits sync live with the clinic website services table and Aria AI Receptionist.",
+    subtitle: "Add new treatments, edit titles/prices/durations/descriptions, or delete services.",
   },
   availability: {
     title: "Dates & Time Slots",
-    subtitle: "Close full clinic days or lock individual hours across the booking flow.",
+    subtitle: "Add, edit, pause, or delete clinic time slots and block full holiday dates.",
   },
 };
 
@@ -87,6 +104,11 @@ function getInitials(name: string) {
     .slice(0, 2);
 }
 
+function escapeCsvCell(value: string) {
+  const s = String(value ?? "").replace(/"/g, '""');
+  return `"${s}"`;
+}
+
 export function AdminDashboard() {
   const supabaseReady = isSupabaseConfigured();
 
@@ -102,23 +124,44 @@ export function AdminDashboard() {
   const [authBusy, setAuthBusy] = useState(false);
 
   // Dashboard state
-  const [tab, setTab] = useState<AdminTab>("appointments");
+  const [tab, setTab] = useState<AdminTab>("analytics");
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
   const [servicesList, setServicesList] = useState<DynamicServiceItem[]>([]);
+  const [timeSlots, setTimeSlots] = useState<ClinicTimeSlot[]>([]);
   const [blockedDates, setBlockedDates] = useState<BlockedDateItem[]>([]);
   const [loadingData, setLoadingData] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  // Confirm delete states
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteSlug, setConfirmDeleteSlug] = useState<string | null>(null);
+  const [confirmDeleteSlotId, setConfirmDeleteSlotId] = useState<string | null>(null);
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<"all" | AppointmentStatus>("all");
   const [search, setSearch] = useState("");
 
-  // Pricing edits
-  const [priceDrafts, setPriceDrafts] = useState<
-    Record<string, { priceRange: string; duration: string }>
+  // Services CRUD state
+  const [showAddService, setShowAddService] = useState(false);
+  const [newSvcTitle, setNewSvcTitle] = useState("");
+  const [newSvcPrice, setNewSvcPrice] = useState("");
+  const [newSvcDuration, setNewSvcDuration] = useState("");
+  const [newSvcDesc, setNewSvcDesc] = useState("");
+  const [addingService, setAddingService] = useState(false);
+  const [serviceDrafts, setServiceDrafts] = useState<
+    Record<
+      string,
+      { title: string; priceRange: string; duration: string; description: string }
+    >
   >({});
   const [savingSlug, setSavingSlug] = useState<string | null>(null);
+
+  // Time Slots CRUD state
+  const [newSlotLabel, setNewSlotLabel] = useState("");
+  const [addingSlot, setAddingSlot] = useState(false);
+  const [editingSlotId, setEditingSlotId] = useState<string | null>(null);
+  const [editingSlotLabel, setEditingSlotLabel] = useState("");
 
   // Availability management
   const [newBlockedDate, setNewBlockedDate] = useState(() => todayISOString(0));
@@ -153,22 +196,35 @@ export function AdminDashboard() {
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
+    setErrorBanner(null);
     try {
-      const [appts, svcs, blocked, slotsMap] = await Promise.all([
+      const [appts, svcs, slots, blocked, slotsMap] = await Promise.all([
         listAllAppointments(),
         fetchDynamicServices(),
+        fetchClinicTimeSlots({ activeOnly: false }),
         fetchBlockedDates(),
         fetchUnavailableSlots(slotInspectDate),
       ]);
       setAppointments(appts);
       setServicesList(svcs);
+      setTimeSlots(slots);
       setBlockedDates(blocked);
       setSlotStatusMap(slotsMap);
-      setPriceDrafts(
+      setServiceDrafts(
         Object.fromEntries(
-          svcs.map((s) => [s.slug, { priceRange: s.priceRange, duration: s.duration }]),
+          svcs.map((s) => [
+            s.slug,
+            {
+              title: s.title,
+              priceRange: s.priceRange,
+              duration: s.duration,
+              description: s.description,
+            },
+          ]),
         ),
       );
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to load clinic data.");
     } finally {
       setLoadingData(false);
     }
@@ -231,64 +287,213 @@ export function AdminDashboard() {
   }
 
   function flashNotice(msg: string) {
+    setErrorBanner(null);
     setNotice(msg);
     window.setTimeout(() => setNotice(null), 3500);
   }
 
+  function flashError(err: unknown) {
+    setNotice(null);
+    setErrorBanner(err instanceof Error ? err.message : "Action failed.");
+  }
+
   async function handleStatusChange(id: string, status: AppointmentStatus) {
     setConfirmDeleteId(null);
-    await updateAppointmentStatus(id, status);
-    await loadAllData();
-    flashNotice(
-      status === "cancelled"
-        ? "Appointment cancelled and time slot reopened."
-        : `Appointment marked as ${status}.`,
-    );
+    try {
+      await updateAppointmentStatus(id, status);
+      await loadAllData();
+      flashNotice(
+        status === "cancelled"
+          ? "Appointment cancelled and time slot reopened."
+          : `Appointment marked as ${status}.`,
+      );
+    } catch (err) {
+      flashError(err);
+    }
   }
 
   async function handleDelete(id: string) {
     setConfirmDeleteId(null);
-    await deleteAppointment(id);
-    await loadAllData();
-    flashNotice("Appointment removed.");
+    try {
+      await deleteAppointment(id);
+      await loadAllData();
+      flashNotice("Appointment removed.");
+    } catch (err) {
+      flashError(err);
+    }
+  }
+
+  function handleExportCsv() {
+    const header = [
+      "Reference Code",
+      "Patient Name",
+      "Email",
+      "Phone",
+      "Service",
+      "Price",
+      "Date",
+      "Time Slot",
+      "Status",
+      "Notes",
+    ];
+    const rows = filteredAppointments.map((a) => [
+      a.bookingCode,
+      a.fullName,
+      a.email,
+      a.phone,
+      a.service,
+      a.servicePrice,
+      a.preferredDate,
+      a.preferredTime,
+      a.status,
+      a.message,
+    ]);
+    const csv = [header, ...rows]
+      .map((line) => line.map(escapeCsvCell).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `appointments-${todayISOString(0)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    flashNotice(`Exported ${filteredAppointments.length} appointments to CSV.`);
+  }
+
+  // Services CRUD Handlers
+  async function handleAddService(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAddingService(true);
+    try {
+      await createClinicService({
+        title: newSvcTitle,
+        priceRange: newSvcPrice,
+        duration: newSvcDuration,
+        description: newSvcDesc,
+      });
+      setNewSvcTitle("");
+      setNewSvcPrice("");
+      setNewSvcDuration("");
+      setNewSvcDesc("");
+      setShowAddService(false);
+      await loadAllData();
+      flashNotice("New service added and synced live to the website & Aria.");
+    } catch (err) {
+      flashError(err);
+    } finally {
+      setAddingService(false);
+    }
   }
 
   async function handleSaveService(slug: string) {
-    const draft = priceDrafts[slug];
+    const draft = serviceDrafts[slug];
     if (!draft) return;
     setSavingSlug(slug);
     try {
-      await updateServicePricing(slug, {
-        priceRange: draft.priceRange.trim(),
-        duration: draft.duration.trim(),
-      });
+      await updateClinicService(slug, draft);
       await loadAllData();
-      flashNotice("Service pricing updated across the booking form, Services section, and Aria.");
+      flashNotice("Service updated across the website, booking form, and Aria.");
+    } catch (err) {
+      flashError(err);
     } finally {
       setSavingSlug(null);
+    }
+  }
+
+  async function handleDeleteService(slug: string, title: string) {
+    setConfirmDeleteSlug(null);
+    try {
+      await deleteClinicService(slug);
+      await loadAllData();
+      flashNotice(`Deleted service "${title}".`);
+    } catch (err) {
+      flashError(err);
+    }
+  }
+
+  // Master Time Slots CRUD Handlers
+  async function handleAddTimeSlot(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newSlotLabel.trim()) return;
+    setAddingSlot(true);
+    try {
+      await createClinicTimeSlot(newSlotLabel);
+      setNewSlotLabel("");
+      await loadAllData();
+      flashNotice("New time slot added and available for patient booking.");
+    } catch (err) {
+      flashError(err);
+    } finally {
+      setAddingSlot(false);
+    }
+  }
+
+  async function handleSaveSlotLabel(id: string) {
+    try {
+      await updateClinicTimeSlot(id, { slotLabel: editingSlotLabel });
+      setEditingSlotId(null);
+      setEditingSlotLabel("");
+      await loadAllData();
+      flashNotice("Time slot updated.");
+    } catch (err) {
+      flashError(err);
+    }
+  }
+
+  async function handleToggleSlotActive(slot: ClinicTimeSlot) {
+    try {
+      await updateClinicTimeSlot(slot.id, { isActive: !slot.isActive });
+      await loadAllData();
+      flashNotice(
+        slot.isActive
+          ? `Paused "${slot.slotLabel}" globally.`
+          : `Activated "${slot.slotLabel}" globally.`,
+      );
+    } catch (err) {
+      flashError(err);
+    }
+  }
+
+  async function handleDeleteTimeSlot(slot: ClinicTimeSlot) {
+    setConfirmDeleteSlotId(null);
+    try {
+      await deleteClinicTimeSlot(slot.id);
+      await loadAllData();
+      flashNotice(`Deleted time slot "${slot.slotLabel}".`);
+    } catch (err) {
+      flashError(err);
     }
   }
 
   async function handleBlockDate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!newBlockedDate) return;
-    const isNowBlocked = await toggleBlockedDate(
-      newBlockedDate,
-      newBlockedReason.trim() || "Doctor unavailable",
-    );
-    await loadAllData();
-    flashNotice(isNowBlocked ? `Blocked ${newBlockedDate}.` : `Reopened ${newBlockedDate}.`);
+    try {
+      const isNowBlocked = await toggleBlockedDate(
+        newBlockedDate,
+        newBlockedReason.trim() || "Doctor unavailable",
+      );
+      await loadAllData();
+      flashNotice(isNowBlocked ? `Blocked ${newBlockedDate}.` : `Reopened ${newBlockedDate}.`);
+    } catch (err) {
+      flashError(err);
+    }
   }
 
-  async function handleToggleSlot(slotTime: string) {
+  async function handleToggleDateSlot(slotTime: string) {
     if (!slotInspectDate) return;
-    const nowBlocked = await toggleBlockedSlot(slotInspectDate, slotTime);
-    await loadAllData();
-    flashNotice(
-      nowBlocked
-        ? `Locked ${slotTime} on ${slotInspectDate}.`
-        : `Reopened ${slotTime} on ${slotInspectDate}.`,
-    );
+    try {
+      const nowBlocked = await toggleBlockedSlot(slotInspectDate, slotTime);
+      await loadAllData();
+      flashNotice(
+        nowBlocked
+          ? `Locked ${slotTime} on ${slotInspectDate}.`
+          : `Reopened ${slotTime} on ${slotInspectDate}.`,
+      );
+    } catch (err) {
+      flashError(err);
+    }
   }
 
   const filteredAppointments = useMemo(() => {
@@ -297,6 +502,7 @@ export function AdminDashboard() {
       if (statusFilter !== "all" && item.status !== statusFilter) return false;
       if (!q) return true;
       return (
+        item.bookingCode.toLowerCase().includes(q) ||
         item.fullName.toLowerCase().includes(q) ||
         item.email.toLowerCase().includes(q) ||
         item.service.toLowerCase().includes(q) ||
@@ -319,11 +525,12 @@ export function AdminDashboard() {
 
   const navItems = useMemo(
     () => [
+      { id: "analytics" as const, label: "Overview & Charts", icon: BarChart3, badge: 0 },
       { id: "appointments" as const, label: "Appointments", icon: Calendar, badge: counts.pending },
-      { id: "pricing" as const, label: "Services & Pricing", icon: DollarSign, badge: 0 },
-      { id: "availability" as const, label: "Dates & Time Slots", icon: CalendarOff, badge: counts.blocked },
+      { id: "pricing" as const, label: "Services & Pricing", icon: DollarSign, badge: servicesList.length },
+      { id: "availability" as const, label: "Dates & Time Slots", icon: CalendarOff, badge: timeSlots.filter((t) => t.isActive).length },
     ],
-    [counts.blocked, counts.pending],
+    [counts.pending, servicesList.length, timeSlots],
   );
 
   if (!authChecked) {
@@ -341,7 +548,6 @@ export function AdminDashboard() {
     return (
       <main className="grid min-h-screen place-items-center bg-[#F4F7FA] px-4 py-10">
         <div className="grid w-full max-w-[880px] overflow-hidden rounded-[24px] border border-[#0B2A38]/10 bg-white shadow-[0_24px_64px_rgba(11,42,56,0.1)] lg:grid-cols-[0.9fr_1.1fr]">
-          {/* Left brand panel */}
           <div className="flex flex-col justify-between bg-[#0B2A38] p-8 text-white sm:p-10">
             <div>
               <div className="flex items-center gap-3">
@@ -355,7 +561,7 @@ export function AdminDashboard() {
               </div>
 
               <h1 className="mt-8 text-2xl font-bold leading-snug tracking-[-0.02em] text-white">
-                Clinic operations, all in one console.
+                Clinic analytics &amp; operations console.
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-white/75">
                 {supabaseReady
@@ -366,15 +572,15 @@ export function AdminDashboard() {
               <ul className="mt-7 space-y-3 text-sm text-white/85">
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5FD3F3]" />
-                  <span>Confirm, complete, or cancel &amp; reopen slots</span>
+                  <span>Sales &amp; appointment analytics charts</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5FD3F3]" />
-                  <span>Update service pricing synced to / &amp; Aria</span>
+                  <span>Add, edit, or delete services &amp; time slots</span>
                 </li>
                 <li className="flex items-center gap-2.5">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#5FD3F3]" />
-                  <span>Block full clinic dates or individual hours</span>
+                  <span>Manage bookings with live patient tracking</span>
                 </li>
               </ul>
             </div>
@@ -394,7 +600,6 @@ export function AdminDashboard() {
             </div>
           </div>
 
-          {/* Right sign-in form */}
           <div className="flex flex-col justify-center p-8 sm:p-10">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#1574A3]/20 bg-[#E7F4FA] px-3 py-1 text-xs font-semibold text-[#1574A3]">
               <ShieldCheck className="h-3.5 w-3.5" />
@@ -651,7 +856,6 @@ export function AdminDashboard() {
 
       {/* Main Content */}
       <div className="lg:pl-64">
-        {/* Desktop Sticky Top Bar */}
         <div className="sticky top-0 z-20 hidden items-center justify-between gap-4 border-b border-[#0B2A38]/10 bg-white px-8 py-4 lg:flex">
           <div>
             <h1 className="text-xl font-bold tracking-[-0.02em] text-[#0B2A38]">
@@ -677,63 +881,11 @@ export function AdminDashboard() {
           </div>
         </div>
 
-        <main className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {/* KPI Metric Strip */}
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4">
-            <div className="rounded-[16px] border border-[#0B2A38]/10 bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#4A6572]">Total Bookings</p>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#F1F6F9] text-[#0B2A38]">
-                  <Calendar className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="tabular-nums mt-2.5 text-3xl font-bold tracking-[-0.02em] text-[#0B2A38]">
-                {counts.total}
-              </p>
-            </div>
-
-            <div className="rounded-[16px] border border-amber-200/80 bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-amber-800">Pending Review</p>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-700">
-                  <Clock className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="tabular-nums mt-2.5 text-3xl font-bold tracking-[-0.02em] text-[#0B2A38]">
-                {counts.pending}
-              </p>
-            </div>
-
-            <div className="rounded-[16px] border border-sky-200/80 bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#1574A3]">Confirmed Visits</p>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#E7F4FA] text-[#1574A3]">
-                  <CheckCircle2 className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="tabular-nums mt-2.5 text-3xl font-bold tracking-[-0.02em] text-[#0B2A38]">
-                {counts.confirmed}
-              </p>
-            </div>
-
-            <div className="rounded-[16px] border border-[#0B2A38]/10 bg-white p-4 sm:p-5">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-[#4A6572]">Closed Dates</p>
-                <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#F1F6F9] text-[#4A6572]">
-                  <CalendarOff className="h-4 w-4" />
-                </span>
-              </div>
-              <p className="tabular-nums mt-2.5 text-3xl font-bold tracking-[-0.02em] text-[#0B2A38]">
-                {counts.blocked}
-              </p>
-            </div>
-          </div>
-
-          {/* Notice Banner */}
+        <main className="mx-auto max-w-[1220px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {notice && (
             <div
               role="status"
-              className="mt-5 flex items-center justify-between gap-3 rounded-[12px] border border-[#1574A3]/30 bg-[#E7F4FA] px-4 py-3 text-sm font-medium text-[#0B2A38]"
+              className="mb-5 flex items-center justify-between gap-3 rounded-[12px] border border-[#1574A3]/30 bg-[#E7F4FA] px-4 py-3 text-sm font-medium text-[#0B2A38]"
             >
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#1574A3]" />
@@ -750,11 +902,37 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* Tab 1: Appointments */}
+          {errorBanner && (
+            <div
+              role="alert"
+              className="mb-5 flex items-center justify-between gap-3 rounded-[12px] border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+            >
+              <span>{errorBanner}</span>
+              <button
+                type="button"
+                onClick={() => setErrorBanner(null)}
+                aria-label="Dismiss error"
+                className="cursor-pointer text-red-600 hover:text-red-900"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* TAB 1: Overview & Analytics */}
+          {tab === "analytics" && (
+            <AdminAnalytics
+              appointments={appointments}
+              services={servicesList}
+              timeSlots={timeSlots}
+              onOpenAppointments={() => setTab("appointments")}
+            />
+          )}
+
+          {/* TAB 2: Appointments */}
           {tab === "appointments" && (
-            <section className="mt-6 overflow-hidden rounded-[18px] border border-[#0B2A38]/10 bg-white">
-              {/* Toolbar */}
-              <div className="flex flex-col gap-3 border-b border-[#0B2A38]/10 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <section className="overflow-hidden rounded-[18px] border border-[#0B2A38]/10 bg-white">
+              <div className="flex flex-col gap-3 border-b border-[#0B2A38]/10 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                 <div className="flex flex-wrap gap-1.5">
                   {(
                     [
@@ -779,7 +957,7 @@ export function AdminDashboard() {
                       <span>{st.label}</span>
                       <span
                         className={cn(
-                          "tabular-nums rounded px-1.5 py-0.2 text-[10.5px]",
+                          "tabular-nums rounded px-1.5 text-[10.5px]",
                           statusFilter === st.id
                             ? "bg-white/20 text-white"
                             : "bg-white text-[#4A6572]",
@@ -791,26 +969,38 @@ export function AdminDashboard() {
                   ))}
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8490]" />
-                  <input
-                    type="text"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search patient, service, date..."
-                    aria-label="Search appointments"
-                    className="h-9 w-full rounded-lg border border-[#0B2A38]/14 bg-[#F4F7FA] pl-9 pr-8 text-sm text-[#0B2A38] outline-none placeholder:text-[#6B8490] focus:border-[#1574A3] focus:bg-white"
-                  />
-                  {search && (
-                    <button
-                      type="button"
-                      onClick={() => setSearch("")}
-                      aria-label="Clear search"
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[#6B8490] hover:text-[#0B2A38]"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative flex-1 sm:w-64 sm:flex-none">
+                    <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B8490]" />
+                    <input
+                      type="text"
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search code, patient, date..."
+                      aria-label="Search appointments"
+                      className="h-9 w-full rounded-lg border border-[#0B2A38]/14 bg-[#F4F7FA] pl-9 pr-8 text-sm text-[#0B2A38] outline-none placeholder:text-[#6B8490] focus:border-[#1574A3] focus:bg-white"
+                    />
+                    {search && (
+                      <button
+                        type="button"
+                        onClick={() => setSearch("")}
+                        aria-label="Clear search"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-[#6B8490] hover:text-[#0B2A38]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    disabled={filteredAppointments.length === 0}
+                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-[#0B2A38]/14 bg-white px-3 text-xs font-semibold text-[#0B2A38] hover:bg-[#F4F7FA] disabled:cursor-not-allowed disabled:opacity-45"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    Export CSV
+                  </button>
                 </div>
               </div>
 
@@ -862,10 +1052,7 @@ export function AdminDashboard() {
                   {filteredAppointments.map((appt) => {
                     const awaitingConfirmDelete = confirmDeleteId === appt.id;
                     return (
-                      <article
-                        key={appt.id}
-                        className="p-5 transition-colors hover:bg-[#F8FBFD]"
-                      >
+                      <article key={appt.id} className="p-5 transition-colors hover:bg-[#F8FBFD]">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                           <div className="flex min-w-0 items-start gap-3.5">
                             <span
@@ -879,6 +1066,9 @@ export function AdminDashboard() {
                                 <h3 className="text-[15.5px] font-bold text-[#0B2A38]">
                                   {appt.fullName}
                                 </h3>
+                                <span className="tabular-nums rounded bg-[#F1F6F9] px-2 py-0.5 text-[10.5px] font-bold text-[#1574A3]">
+                                  {appt.bookingCode}
+                                </span>
                                 <span
                                   className={cn(
                                     "rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.04em]",
@@ -981,283 +1171,629 @@ export function AdminDashboard() {
             </section>
           )}
 
-          {/* Tab 2: Services & Pricing */}
+          {/* TAB 3: Services & Pricing (FULL CRUD) */}
           {tab === "pricing" && (
-            <section className="mt-6 grid gap-4 md:grid-cols-2">
-              {servicesList.map((svc) => {
-                const draft = priceDrafts[svc.slug] ?? {
-                  priceRange: svc.priceRange,
-                  duration: svc.duration,
-                };
-                const isDirty =
-                  draft.priceRange !== svc.priceRange || draft.duration !== svc.duration;
-                return (
-                  <div
-                    key={svc.slug}
-                    className="flex flex-col rounded-[16px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <h2 className="text-base font-bold capitalize text-[#0B2A38]">{svc.title}</h2>
-                      <span
-                        className={cn(
-                          "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
-                          isDirty
-                            ? "bg-amber-50 text-amber-800 border border-amber-200"
-                            : "bg-[#E7F4FA] text-[#1574A3]",
-                        )}
-                      >
-                        {isDirty ? "Unsaved changes" : "Synced with / & Aria"}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#4A6572]">
-                      {svc.description}
-                    </p>
+            <section className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#0B2A38]">
+                    {servicesList.length} Active Treatments
+                  </p>
+                  <p className="text-xs text-[#4A6572]">
+                    Changes sync live to the website Services ledger, booking dropdown, and Aria.
+                  </p>
+                </div>
 
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
-                          Price / Range
-                        </span>
-                        <input
-                          type="text"
-                          value={draft.priceRange}
-                          onChange={(e) =>
-                            setPriceDrafts((prev) => ({
-                              ...prev,
-                              [svc.slug]: { ...draft, priceRange: e.target.value },
-                            }))
-                          }
-                          className="form-field tabular-nums h-10! rounded-lg!"
-                        />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
-                          Duration
-                        </span>
-                        <input
-                          type="text"
-                          value={draft.duration}
-                          onChange={(e) =>
-                            setPriceDrafts((prev) => ({
-                              ...prev,
-                              [svc.slug]: { ...draft, duration: e.target.value },
-                            }))
-                          }
-                          className="form-field h-10! rounded-lg!"
-                        />
-                      </label>
-                    </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAddService((prev) => !prev)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#1574A3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2A38]"
+                >
+                  {showAddService ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                  {showAddService ? "Close Form" : "Add New Service"}
+                </button>
+              </div>
 
-                    <div className="mt-5 flex items-center justify-end gap-2 border-t border-[#0B2A38]/8 pt-4">
-                      {isDirty && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setPriceDrafts((prev) => ({
-                              ...prev,
-                              [svc.slug]: {
-                                priceRange: svc.priceRange,
-                                duration: svc.duration,
-                              },
-                            }))
-                          }
-                          className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-3.5 py-2 text-xs font-semibold text-[#4A6572] hover:bg-[#F4F7FA]"
-                        >
-                          Revert
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        disabled={savingSlug === svc.slug || !isDirty}
-                        onClick={() => handleSaveService(svc.slug)}
-                        className="cursor-pointer rounded-lg bg-[#1574A3] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B2A38] disabled:cursor-not-allowed disabled:opacity-45"
-                      >
-                        {savingSlug === svc.slug ? "Saving..." : "Save Changes"}
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </section>
-          )}
-
-          {/* Tab 3: Dates & Time Slots */}
-          {tab === "availability" && (
-            <section className="mt-6 grid gap-6 xl:grid-cols-2">
-              {/* Block Whole Dates */}
-              <div className="rounded-[18px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6">
-                <h2 className="text-base font-bold text-[#0B2A38]">Closed Clinic Dates</h2>
-                <p className="mt-1 text-xs text-[#4A6572]">
-                  Block holidays or days off so visitors cannot select them. Sundays are closed
-                  automatically.
-                </p>
-
-                <form onSubmit={handleBlockDate} className="mt-5 space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
+              {showAddService && (
+                <form
+                  onSubmit={handleAddService}
+                  className="rounded-[18px] border border-[#1574A3]/30 bg-white p-5 shadow-[0_12px_32px_rgba(11,42,56,0.06)] sm:p-6"
+                >
+                  <h2 className="text-base font-bold text-[#0B2A38]">Create New Service</h2>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     <label className="block">
-                      <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">Date</span>
+                      <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                        Service Title *
+                      </span>
                       <input
-                        type="date"
+                        type="text"
                         required
-                        min={todayISOString(0)}
-                        value={newBlockedDate}
-                        onChange={(e) => setNewBlockedDate(e.target.value)}
+                        value={newSvcTitle}
+                        onChange={(e) => setNewSvcTitle(e.target.value)}
+                        placeholder="e.g. Clear Aligners"
+                        className="form-field h-10! rounded-lg!"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                        Price / Range *
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={newSvcPrice}
+                        onChange={(e) => setNewSvcPrice(e.target.value)}
+                        placeholder="e.g. $2,400 – $4,200"
                         className="form-field tabular-nums h-10! rounded-lg!"
                       />
                     </label>
                     <label className="block">
                       <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
-                        Reason
+                        Duration *
                       </span>
                       <input
                         type="text"
-                        value={newBlockedReason}
-                        onChange={(e) => setNewBlockedReason(e.target.value)}
-                        placeholder="Holiday / Conference"
+                        required
+                        value={newSvcDuration}
+                        onChange={(e) => setNewSvcDuration(e.target.value)}
+                        placeholder="e.g. 60 min consult"
                         className="form-field h-10! rounded-lg!"
                       />
                     </label>
+                    <label className="block sm:col-span-3">
+                      <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                        Description
+                      </span>
+                      <textarea
+                        rows={2}
+                        value={newSvcDesc}
+                        onChange={(e) => setNewSvcDesc(e.target.value)}
+                        placeholder="Short patient-friendly description of this treatment..."
+                        className="form-field rounded-lg!"
+                      />
+                    </label>
                   </div>
+                  <div className="mt-4 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddService(false)}
+                      className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-4 py-2 text-xs font-semibold text-[#4A6572] hover:bg-[#F4F7FA]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={addingService}
+                      className="cursor-pointer rounded-lg bg-[#0B2A38] px-5 py-2 text-xs font-semibold text-white hover:bg-[#1574A3] disabled:opacity-60"
+                    >
+                      {addingService ? "Adding..." : "Create Service"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="grid gap-4 md:grid-cols-2">
+                {servicesList.map((svc) => {
+                  const draft = serviceDrafts[svc.slug] ?? {
+                    title: svc.title,
+                    priceRange: svc.priceRange,
+                    duration: svc.duration,
+                    description: svc.description,
+                  };
+                  const isDirty =
+                    draft.title !== svc.title ||
+                    draft.priceRange !== svc.priceRange ||
+                    draft.duration !== svc.duration ||
+                    draft.description !== svc.description;
+                  const awaitingDelete = confirmDeleteSlug === svc.slug;
+
+                  return (
+                    <div
+                      key={svc.slug}
+                      className="flex flex-col rounded-[16px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="truncate text-[11px] font-semibold text-[#6B8490]">
+                          /{svc.slug}
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                            isDirty
+                              ? "border border-amber-200 bg-amber-50 text-amber-800"
+                              : "bg-[#E7F4FA] text-[#1574A3]",
+                          )}
+                        >
+                          {isDirty ? "Unsaved changes" : "Live"}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 space-y-3">
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                            Title
+                          </span>
+                          <input
+                            type="text"
+                            value={draft.title}
+                            onChange={(e) =>
+                              setServiceDrafts((prev) => ({
+                                ...prev,
+                                [svc.slug]: { ...draft, title: e.target.value },
+                              }))
+                            }
+                            className="form-field h-10! rounded-lg! font-semibold"
+                          />
+                        </label>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                              Price / Range
+                            </span>
+                            <input
+                              type="text"
+                              value={draft.priceRange}
+                              onChange={(e) =>
+                                setServiceDrafts((prev) => ({
+                                  ...prev,
+                                  [svc.slug]: { ...draft, priceRange: e.target.value },
+                                }))
+                              }
+                              className="form-field tabular-nums h-10! rounded-lg!"
+                            />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                              Duration
+                            </span>
+                            <input
+                              type="text"
+                              value={draft.duration}
+                              onChange={(e) =>
+                                setServiceDrafts((prev) => ({
+                                  ...prev,
+                                  [svc.slug]: { ...draft, duration: e.target.value },
+                                }))
+                              }
+                              className="form-field h-10! rounded-lg!"
+                            />
+                          </label>
+                        </div>
+
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                            Description
+                          </span>
+                          <textarea
+                            rows={2}
+                            value={draft.description}
+                            onChange={(e) =>
+                              setServiceDrafts((prev) => ({
+                                ...prev,
+                                [svc.slug]: { ...draft, description: e.target.value },
+                              }))
+                            }
+                            className="form-field rounded-lg! text-xs!"
+                          />
+                        </label>
+                      </div>
+
+                      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#0B2A38]/8 pt-4">
+                        {awaitingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteService(svc.slug, svc.title)}
+                              className="cursor-pointer rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-700"
+                            >
+                              Confirm Delete
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteSlug(null)}
+                              className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-2.5 py-1.5 text-xs font-semibold text-[#4A6572]"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteSlug(svc.slug)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                          {isDirty && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setServiceDrafts((prev) => ({
+                                  ...prev,
+                                  [svc.slug]: {
+                                    title: svc.title,
+                                    priceRange: svc.priceRange,
+                                    duration: svc.duration,
+                                    description: svc.description,
+                                  },
+                                }))
+                              }
+                              className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-3 py-1.5 text-xs font-semibold text-[#4A6572] hover:bg-[#F4F7FA]"
+                            >
+                              Revert
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={savingSlug === svc.slug || !isDirty}
+                            onClick={() => handleSaveService(svc.slug)}
+                            className="cursor-pointer rounded-lg bg-[#1574A3] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0B2A38] disabled:cursor-not-allowed disabled:opacity-45"
+                          >
+                            {savingSlug === svc.slug ? "Saving..." : "Save Changes"}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* TAB 4: Dates & Time Slots (FULL CRUD) */}
+          {tab === "availability" && (
+            <section className="space-y-6">
+              {/* Master Time Slots Manager */}
+              <div className="rounded-[18px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-[#0B2A38]">
+                      Master Clinic Time Slots
+                    </h2>
+                    <p className="mt-1 text-xs text-[#4A6572]">
+                      Add, rename, pause, or delete the daily time slots offered to patients on the
+                      website.
+                    </p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleAddTimeSlot}
+                  className="mt-4 flex flex-col gap-2.5 sm:flex-row"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newSlotLabel}
+                    onChange={(e) => setNewSlotLabel(e.target.value)}
+                    placeholder="Add new slot (e.g. 06:30 PM – 07:30 PM)"
+                    className="form-field h-10! flex-1 rounded-lg!"
+                  />
                   <button
                     type="submit"
-                    className="cursor-pointer rounded-lg bg-[#0B2A38] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1574A3]"
+                    disabled={addingSlot}
+                    className="inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#1574A3] px-5 text-xs font-semibold text-white hover:bg-[#0B2A38] disabled:opacity-60"
                   >
-                    Block / Toggle Date
+                    <Plus className="h-3.5 w-3.5" />
+                    {addingSlot ? "Adding..." : "Add Time Slot"}
                   </button>
                 </form>
 
-                <div className="mt-6 divide-y divide-[#0B2A38]/8 border-t border-[#0B2A38]/10">
-                  {blockedDates.length === 0 ? (
+                <div className="mt-5 divide-y divide-[#0B2A38]/8 border-t border-[#0B2A38]/10">
+                  {timeSlots.length === 0 ? (
                     <p className="py-6 text-center text-xs text-[#4A6572]">
-                      No custom closed dates set.
+                      No time slots yet. Add one above so patients can book.
                     </p>
                   ) : (
-                    blockedDates.map((item) => (
-                      <div
-                        key={item.blockedDate}
-                        className="flex items-center justify-between gap-3 py-3 text-sm"
-                      >
-                        <div>
-                          <span className="tabular-nums font-bold text-[#0B2A38]">
-                            {item.blockedDate}
-                          </span>
-                          <span className="ml-2 text-xs text-[#4A6572]">{item.reason}</span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await toggleBlockedDate(item.blockedDate);
-                            await loadAllData();
-                            flashNotice(`Reopened ${item.blockedDate}.`);
-                          }}
-                          className="cursor-pointer rounded-lg border border-[#1574A3]/25 bg-[#E7F4FA] px-3 py-1 text-xs font-semibold text-[#1574A3] hover:bg-[#1574A3] hover:text-white"
+                    timeSlots.map((slot) => {
+                      const isEditing = editingSlotId === slot.id;
+                      const awaitingDelete = confirmDeleteSlotId === slot.id;
+                      return (
+                        <div
+                          key={slot.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-3"
                         >
-                          Reopen
-                        </button>
-                      </div>
-                    ))
+                          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                            <Clock
+                              className={cn(
+                                "h-4 w-4 shrink-0",
+                                slot.isActive ? "text-[#1574A3]" : "text-slate-400",
+                              )}
+                            />
+                            {isEditing ? (
+                              <input
+                                type="text"
+                                value={editingSlotLabel}
+                                onChange={(e) => setEditingSlotLabel(e.target.value)}
+                                className="form-field h-8! max-w-[260px] rounded-md! px-2.5! text-xs!"
+                              />
+                            ) : (
+                              <span
+                                className={cn(
+                                  "tabular-nums text-sm font-semibold",
+                                  slot.isActive ? "text-[#0B2A38]" : "text-slate-400 line-through",
+                                )}
+                              >
+                                {slot.slotLabel}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isEditing ? (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleSaveSlotLabel(slot.id)}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-[#1574A3] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#0B2A38]"
+                                >
+                                  <Check className="h-3 w-3" />
+                                  Save
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingSlotId(null);
+                                    setEditingSlotLabel("");
+                                  }}
+                                  className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-2.5 py-1 text-xs font-semibold text-[#4A6572]"
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleToggleSlotActive(slot)}
+                                  className={cn(
+                                    "cursor-pointer rounded-full border px-3 py-1 text-xs font-semibold",
+                                    slot.isActive
+                                      ? "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                                      : "border-slate-200 bg-slate-100 text-slate-600 hover:bg-slate-200",
+                                  )}
+                                >
+                                  {slot.isActive ? "Active" : "Paused"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingSlotId(slot.id);
+                                    setEditingSlotLabel(slot.slotLabel);
+                                  }}
+                                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#0B2A38]/12 px-2.5 py-1 text-xs font-semibold text-[#0B2A38] hover:bg-[#F4F7FA]"
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                  Edit
+                                </button>
+                                {awaitingDelete ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteTimeSlot(slot)}
+                                      className="cursor-pointer rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white"
+                                    >
+                                      Confirm
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteSlotId(null)}
+                                      className="cursor-pointer rounded-lg border border-[#0B2A38]/14 px-2 py-1 text-xs font-semibold text-[#4A6572]"
+                                    >
+                                      No
+                                    </button>
+                                  </>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteSlotId(slot.id)}
+                                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    Delete
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
                   )}
                 </div>
               </div>
 
-              {/* Manage Specific Time Slots */}
-              <div className="rounded-[18px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-bold text-[#0B2A38]">Daily Slot Control</h2>
-                    <p className="mt-1 text-xs text-[#4A6572]">
-                      Inspect patient bookings or lock individual hours.
-                    </p>
-                  </div>
-                  <div className="flex gap-1.5">
+              <div className="grid gap-6 xl:grid-cols-2">
+                {/* Block Whole Dates */}
+                <div className="rounded-[18px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6">
+                  <h2 className="text-base font-bold text-[#0B2A38]">Closed Clinic Dates</h2>
+                  <p className="mt-1 text-xs text-[#4A6572]">
+                    Block holidays or days off so visitors cannot select them. Sundays are closed
+                    automatically.
+                  </p>
+
+                  <form onSubmit={handleBlockDate} className="mt-5 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                          Date
+                        </span>
+                        <input
+                          type="date"
+                          required
+                          min={todayISOString(0)}
+                          value={newBlockedDate}
+                          onChange={(e) => setNewBlockedDate(e.target.value)}
+                          className="form-field tabular-nums h-10! rounded-lg!"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                          Reason
+                        </span>
+                        <input
+                          type="text"
+                          value={newBlockedReason}
+                          onChange={(e) => setNewBlockedReason(e.target.value)}
+                          placeholder="Holiday / Conference"
+                          className="form-field h-10! rounded-lg!"
+                        />
+                      </label>
+                    </div>
                     <button
-                      type="button"
-                      onClick={() => setSlotInspectDate(todayISOString(0))}
-                      className={cn(
-                        "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold",
-                        slotInspectDate === todayISOString(0)
-                          ? "bg-[#0B2A38] text-white"
-                          : "bg-[#F4F7FA] text-[#4A6572] hover:text-[#0B2A38]",
-                      )}
+                      type="submit"
+                      className="cursor-pointer rounded-lg bg-[#0B2A38] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1574A3]"
                     >
-                      Today
+                      Block / Toggle Date
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setSlotInspectDate(todayISOString(1))}
-                      className={cn(
-                        "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold",
-                        slotInspectDate === todayISOString(1)
-                          ? "bg-[#0B2A38] text-white"
-                          : "bg-[#F4F7FA] text-[#4A6572] hover:text-[#0B2A38]",
-                      )}
-                    >
-                      Tomorrow
-                    </button>
+                  </form>
+
+                  <div className="mt-6 divide-y divide-[#0B2A38]/8 border-t border-[#0B2A38]/10">
+                    {blockedDates.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-[#4A6572]">
+                        No custom closed dates set.
+                      </p>
+                    ) : (
+                      blockedDates.map((item) => (
+                        <div
+                          key={item.blockedDate}
+                          className="flex items-center justify-between gap-3 py-3 text-sm"
+                        >
+                          <div>
+                            <span className="tabular-nums font-bold text-[#0B2A38]">
+                              {item.blockedDate}
+                            </span>
+                            <span className="ml-2 text-xs text-[#4A6572]">{item.reason}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await toggleBlockedDate(item.blockedDate);
+                                await loadAllData();
+                                flashNotice(`Reopened ${item.blockedDate}.`);
+                              } catch (err) {
+                                flashError(err);
+                              }
+                            }}
+                            className="cursor-pointer rounded-lg border border-[#1574A3]/25 bg-[#E7F4FA] px-3 py-1 text-xs font-semibold text-[#1574A3] hover:bg-[#1574A3] hover:text-white"
+                          >
+                            Reopen
+                          </button>
+                        </div>
+                      ))
+                    )}
                   </div>
                 </div>
 
-                <label className="mt-4 block">
-                  <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
-                    Inspect Date
-                  </span>
-                  <input
-                    type="date"
-                    value={slotInspectDate}
-                    onChange={(e) => setSlotInspectDate(e.target.value)}
-                    className="form-field tabular-nums h-10! rounded-lg!"
-                  />
-                </label>
-
-                <div className="mt-5 divide-y divide-[#0B2A38]/8 border-t border-[#0B2A38]/10">
-                  {TIME_SLOTS.map((slot) => {
-                    const reason = slotStatusMap[slot];
-                    const isBooked = reason === "booked";
-                    const isBlocked = reason === "blocked";
-                    return (
-                      <div
-                        key={slot}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3"
-                      >
-                        <div className="flex items-center gap-2.5">
-                          <Clock className="h-4 w-4 text-[#1574A3]" />
-                          <span className="tabular-nums text-sm font-semibold text-[#0B2A38]">
-                            {slot}
-                          </span>
-                        </div>
-
-                        {isBooked ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-[#1574A3]">
-                            <Lock className="h-3 w-3" />
-                            Booked by Patient
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleSlot(slot)}
-                            className={cn(
-                              "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
-                              isBlocked
-                                ? "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
-                            )}
-                          >
-                            {isBlocked ? (
-                              <>
-                                <Lock className="h-3 w-3" />
-                                Blocked · Click to Open
-                              </>
-                            ) : (
-                              <>
-                                <Unlock className="h-3 w-3" />
-                                Open · Click to Block
-                              </>
-                            )}
-                          </button>
+                {/* Daily Slot Control */}
+                <div className="rounded-[18px] border border-[#0B2A38]/10 bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-base font-bold text-[#0B2A38]">
+                        Daily Slot Overrides
+                      </h2>
+                      <p className="mt-1 text-xs text-[#4A6572]">
+                        Inspect patient bookings or lock specific hours on one date.
+                      </p>
+                    </div>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setSlotInspectDate(todayISOString(0))}
+                        className={cn(
+                          "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold",
+                          slotInspectDate === todayISOString(0)
+                            ? "bg-[#0B2A38] text-white"
+                            : "bg-[#F4F7FA] text-[#4A6572] hover:text-[#0B2A38]",
                         )}
-                      </div>
-                    );
-                  })}
+                      >
+                        Today
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSlotInspectDate(todayISOString(1))}
+                        className={cn(
+                          "cursor-pointer rounded-lg px-2.5 py-1 text-xs font-semibold",
+                          slotInspectDate === todayISOString(1)
+                            ? "bg-[#0B2A38] text-white"
+                            : "bg-[#F4F7FA] text-[#4A6572] hover:text-[#0B2A38]",
+                        )}
+                      >
+                        Tomorrow
+                      </button>
+                    </div>
+                  </div>
+
+                  <label className="mt-4 block">
+                    <span className="mb-1 block text-xs font-semibold text-[#0B2A38]">
+                      Inspect Date
+                    </span>
+                    <input
+                      type="date"
+                      value={slotInspectDate}
+                      onChange={(e) => setSlotInspectDate(e.target.value)}
+                      className="form-field tabular-nums h-10! rounded-lg!"
+                    />
+                  </label>
+
+                  <div className="mt-5 divide-y divide-[#0B2A38]/8 border-t border-[#0B2A38]/10">
+                    {timeSlots
+                      .filter((s) => s.isActive)
+                      .map((slot) => {
+                        const reason = slotStatusMap[slot.slotLabel];
+                        const isBooked = reason === "booked";
+                        const isBlocked = reason === "blocked";
+                        return (
+                          <div
+                            key={slot.id}
+                            className="flex flex-wrap items-center justify-between gap-3 py-3"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <Clock className="h-4 w-4 text-[#1574A3]" />
+                              <span className="tabular-nums text-sm font-semibold text-[#0B2A38]">
+                                {slot.slotLabel}
+                              </span>
+                            </div>
+
+                            {isBooked ? (
+                              <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-[#1574A3]">
+                                <Lock className="h-3 w-3" />
+                                Booked by Patient
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => handleToggleDateSlot(slot.slotLabel)}
+                                className={cn(
+                                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                                  isBlocked
+                                    ? "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                                    : "border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100",
+                                )}
+                              >
+                                {isBlocked ? (
+                                  <>
+                                    <Lock className="h-3 w-3" />
+                                    Blocked · Click to Open
+                                  </>
+                                ) : (
+                                  <>
+                                    <Unlock className="h-3 w-3" />
+                                    Open · Click to Block
+                                  </>
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                  </div>
                 </div>
               </div>
             </section>

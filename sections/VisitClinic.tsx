@@ -174,7 +174,7 @@ export function VisitClinic() {
                   type="button"
                   onClick={() => {
                     setTourOpen(false);
-                    jumpToBooking({ tab: "request" });
+                    jumpToBooking({ tab: "book" });
                   }}
                   className="cursor-pointer rounded-full bg-[#1574A3] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#0B2A38]"
                 >

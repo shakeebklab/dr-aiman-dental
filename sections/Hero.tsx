@@ -3,8 +3,7 @@
 import { motion, useScroll, useTransform } from "framer-motion";
 import type { CSSProperties } from "react";
 import Image from "next/image";
-import Link from "next/link";
-import { ArrowUpRight, CalendarCheck2, Clock3, PhoneCall, Star } from "lucide-react";
+import { ArrowUpRight, Clock3, PhoneCall, SearchCheck, Star } from "lucide-react";
 import { useBooking } from "@/components/BookingProvider";
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
@@ -55,14 +54,16 @@ export function Hero() {
 
           <Reveal delay={0.45}>
             <div className="mt-8 flex flex-col gap-3.5 sm:mt-9 sm:flex-row sm:items-center sm:gap-5">
-              <Button href="#contact">Make An Appointment</Button>
+              <Button type="button" onClick={() => jumpToBooking({ tab: "book" })}>
+                Make An Appointment
+              </Button>
               <button
                 type="button"
-                onClick={() => jumpToBooking({ tab: "live" })}
+                onClick={() => jumpToBooking({ tab: "track" })}
                 className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-[15px] font-semibold text-[#0B2A38] underline decoration-[#1574A3]/45 decoration-[1.5px] underline-offset-[6px] hover:text-[#1574A3] hover:decoration-[#1574A3] sm:justify-start"
               >
-                <CalendarCheck2 className="h-4 w-4 text-[#1574A3]" />
-                <span>View Live Open Slots</span>
+                <SearchCheck className="h-4 w-4 text-[#1574A3]" />
+                <span>Track Booking Status</span>
               </button>
             </div>
           </Reveal>
@@ -107,7 +108,6 @@ export function Hero() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0B2A38]/80 via-[#0B2A38]/28 to-transparent"
             />
-            {/* Single grounded architectural caption plaque */}
             <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end justify-between gap-3 rounded-[20px] border border-white/18 bg-[#0B2A38]/82 px-5 py-4 text-white backdrop-blur-xs sm:inset-x-6 sm:bottom-6">
               <div>
                 <p className="font-display text-lg font-semibold leading-tight text-white sm:text-xl">
@@ -126,7 +126,6 @@ export function Hero() {
         </motion.div>
       </Container>
 
-      {/* Unified architectural quick-access ribbon */}
       <Container className="pb-14 pt-2 lg:pb-16 lg:pt-6">
         <Reveal delay={0.12}>
           <div className="grid overflow-hidden rounded-[22px] border border-[#0B2A38]/10 bg-white shadow-[0_18px_48px_rgba(11,42,56,0.06)] lg:grid-cols-[1.08fr_1fr_1fr]">
@@ -157,22 +156,23 @@ export function Hero() {
               </div>
             </div>
 
-            <Link
-              href="#contact"
-              className="group flex items-center justify-between gap-4 border-t border-[#0B2A38]/10 bg-[#FAFBFD] px-6 py-6 transition-colors hover:bg-[#E7F4FA] sm:px-7 lg:border-l lg:border-t-0"
+            <button
+              type="button"
+              onClick={() => jumpToBooking({ tab: "book" })}
+              className="group flex w-full cursor-pointer items-center justify-between gap-4 border-t border-[#0B2A38]/10 bg-[#FAFBFD] px-6 py-6 text-left transition-colors hover:bg-[#E7F4FA] sm:px-7 lg:border-l lg:border-t-0"
             >
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1574A3]">
                   Instant Booking
                 </p>
                 <p className="mt-0.5 text-[16px] font-bold text-[#0B2A38]">
-                  Reserve a Live Slot
+                  Book an Open Slot
                 </p>
               </div>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1574A3] text-white transition-transform duration-300 group-hover:rotate-45 group-hover:bg-[#0B2A38]">
                 <ArrowUpRight className="h-4.5 w-4.5" strokeWidth={2.25} />
               </span>
-            </Link>
+            </button>
           </div>
         </Reveal>
       </Container>

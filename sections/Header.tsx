@@ -1,9 +1,10 @@
 ﻿"use client";
 
 import { motion } from "framer-motion";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { Menu, SearchCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useBooking } from "@/components/BookingProvider";
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
 import { CLINIC_CONFIG, navigation } from "@/lib/data";
@@ -13,6 +14,7 @@ import { useActiveSection } from "@/hooks/useActiveSection";
 const sectionIds = navigation.map((item) => item.id);
 
 export function Header() {
+  const { jumpToBooking } = useBooking();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const activeSection = useActiveSection(sectionIds);
@@ -97,15 +99,18 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 lg:flex">
-          <Link
-            href="/admin"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2A38]/12 bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0B2A38] hover:border-[#1574A3] hover:text-[#1574A3]"
+          <button
+            type="button"
+            onClick={() => jumpToBooking({ tab: "track" })}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#0B2A38]/12 bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0B2A38] hover:border-[#1574A3] hover:text-[#1574A3]"
           >
-            <ShieldCheck className="h-3.5 w-3.5 text-[#1574A3]" />
-            <span>Doctor Portal</span>
-          </Link>
+            <SearchCheck className="h-3.5 w-3.5 text-[#1574A3]" />
+            <span>Track Booking</span>
+          </button>
           <div className="hidden xl:block">
-            <Button href="#contact">Book Visit</Button>
+            <Button type="button" onClick={() => jumpToBooking({ tab: "book" })}>
+              Book Visit
+            </Button>
           </div>
         </div>
 
@@ -143,17 +148,26 @@ export function Header() {
               {item.label}
             </Link>
           ))}
-          <Link
-            href="/admin"
-            onClick={() => setOpen(false)}
-            className="inline-flex items-center gap-2 border-t border-[#0B2A38]/10 pt-4 text-sm font-semibold text-[#1574A3]"
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              jumpToBooking({ tab: "track" });
+            }}
+            className="inline-flex cursor-pointer items-center gap-2 border-t border-[#0B2A38]/10 pt-4 text-left text-sm font-semibold text-[#1574A3]"
           >
-            <ShieldCheck className="h-4 w-4" />
-            Doctor Portal
-          </Link>
-          <div onClick={() => setOpen(false)}>
-            <Button href="#contact">Book Visit</Button>
-          </div>
+            <SearchCheck className="h-4 w-4" />
+            Track Booking Status
+          </button>
+          <Button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              jumpToBooking({ tab: "book" });
+            }}
+          >
+            Book Visit
+          </Button>
         </Container>
       </div>
     </motion.header>
