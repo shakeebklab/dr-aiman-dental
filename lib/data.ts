@@ -45,6 +45,15 @@ export const CLINIC_CONFIG = {
   // Optional clinic walkthrough video URL (e.g. YouTube or Vimeo link).
   // Leave empty ("") to open the built-in interactive clinic tour preview modal.
   videoUrl: "",
+  // Optional: connect Supabase for live multi-user slot locking, dynamic pricing, and Doctor Portal.
+  // Can be set via NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY env vars or pasted here.
+  // Publishable keys are safe to ship in frontend code (access is enforced by RLS).
+  supabaseUrl:
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://mnzorvtfbqkjvnfgyofc.supabase.co",
+  supabaseAnonKey:
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "sb_publishable_sFMkUmKd4H39mg-KtYbrfQ_phMjoboB",
+  // Demo passcode used by /admin when Supabase Auth is not yet configured.
+  doctorDemoPasscode: "2026",
   socialLinks: [
     { label: "Facebook", href: "https://www.facebook.com/vancedentalstudio" },
     { label: "Instagram", href: "https://www.instagram.com/vancedentalstudio" },
@@ -73,7 +82,17 @@ export const navigation = [
   { label: "Contact", href: "#contact", id: "contact" },
 ];
 
+export const TIME_SLOTS = [
+  "09:00 AM – 10:00 AM",
+  "10:30 AM – 11:30 AM",
+  "12:00 PM – 01:00 PM",
+  "02:00 PM – 03:00 PM",
+  "03:30 PM – 04:30 PM",
+  "05:00 PM – 06:00 PM",
+] as const;
+
 export const services: Array<{
+  slug: string;
   title: string;
   description: string;
   priceRange: string;
@@ -81,6 +100,7 @@ export const services: Array<{
   icon: LucideIcon;
 }> = [
   {
+    slug: "general-dental-care",
     title: "General dental care",
     description:
       "We are excited to meet you and provide the best dental care for your family.",
@@ -89,6 +109,7 @@ export const services: Array<{
     icon: Stethoscope,
   },
   {
+    slug: "dental-implants",
     title: "Dental implants",
     description:
       "Precision implant planning with restorative outcomes designed to feel natural.",
@@ -97,6 +118,7 @@ export const services: Array<{
     icon: Gem,
   },
   {
+    slug: "cosmetic-dentistry",
     title: "Cosmetic dentistry",
     description:
       "Smile design, veneers, and contouring tailored to facial balance and confidence.",
@@ -105,6 +127,7 @@ export const services: Array<{
     icon: Sparkles,
   },
   {
+    slug: "teeth-whitening",
     title: "Teeth whitening",
     description:
       "Professional whitening treatments for a brighter smile with safe enamel care.",

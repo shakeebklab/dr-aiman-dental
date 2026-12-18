@@ -10,9 +10,15 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useBooking, type BookingTab } from "@/components/BookingProvider";
-import { CLINIC_CONFIG, services } from "@/lib/data";
+import {
+  CLINIC_DATA_EVENT,
+  fetchDynamicServices,
+  type DynamicServiceItem,
+} from "@/lib/clinic-store";
+import { CLINIC_CONFIG, services as defaultServices } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 /*
@@ -50,7 +56,10 @@ const QUICK_REPLIES = [
   "Emergency Care",
 ] as const;
 
-function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
+function buildBotReply(
+  rawInput: string,
+  liveServices: DynamicServiceItem[],
+): Omit<ChatMessage, "id" | "sender"> {
   const input = rawInput.toLowerCase();
 
   // 1. Emergency care
@@ -72,7 +81,7 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 
   // 2. Teeth whitening
   if (/\b(whiten|whitening|bleach|bright|stain|yellow)\b/.test(input)) {
-    const svc = services.find((s) => s.title.toLowerCase().includes("whitening"));
+    const svc = liveServices.find((s) => s.title.toLowerCase().includes("whitening"));
     return {
       text: `Our enamel-safe in-office Teeth Whitening takes about ${svc?.duration ?? "50 min"} and is priced at ${svc?.priceRange ?? "$299"} for noticeable multi-shade brightening with minimal sensitivity.`,
       actions: [
@@ -84,7 +93,7 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 
   // 3. Dental implants
   if (/\b(implant|implants|missing tooth|titanium|crown|bridge|replace)\b/.test(input)) {
-    const svc = services.find((s) => s.title.toLowerCase().includes("implant"));
+    const svc = liveServices.find((s) => s.title.toLowerCase().includes("implant"));
     return {
       text: `Our 3D-guided Dental Implants (${svc?.priceRange ?? "$1,850 – $3,200"}) restore missing teeth with natural comfort and long-term stability. Flexible financing plans are available after your initial consultation.`,
       actions: [
@@ -96,7 +105,7 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 
   // 4. Cosmetic dentistry
   if (/\b(cosmetic|veneer|veneers|smile makeover|contour|bonding|gap|chip)\b/.test(input)) {
-    const svc = services.find((s) => s.title.toLowerCase().includes("cosmetic"));
+    const svc = liveServices.find((s) => s.title.toLowerCase().includes("cosmetic"));
     return {
       text: `Our Cosmetic Dentistry services (${svc?.priceRange ?? "$450 – $1,250"}) include porcelain veneers, bonding, and custom smile design with ${CLINIC_CONFIG.leadDoctorName}.`,
       actions: [
@@ -108,7 +117,7 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 
   // 5. General dental care
   if (/\b(general|checkup|check-up|cleaning|hygiene|exam|cavity|filling|family|kids)\b/.test(input)) {
-    const svc = services.find((s) => s.title.toLowerCase().includes("general"));
+    const svc = liveServices.find((s) => s.title.toLowerCase().includes("general"));
     return {
       text: `General Dental Care (${svc?.priceRange ?? "$95 – $185"}) covers digital X-rays, thorough exams, gentle cleanings, and preventive family care in a ${svc?.duration ?? "45 min"} visit.`,
       actions: [
@@ -120,8 +129,11 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 
   // 6. Services & Pricing overview
   if (/\b(service|services|price|pricing|cost|how much|fee|treatment|menu)\b/.test(input)) {
+    const priceLines = liveServices
+      .map((s) => `• ${s.title.replace(/\b\w/g, (l) => l.toUpperCase())}: ${s.priceRange}`)
+      .join("\n");
     return {
-      text: `Here is our quick treatment guide at ${CLINIC_CONFIG.clinicName}:\n• General Dental Care: $95 – $185\n• Teeth Whitening: $299\n• Cosmetic Dentistry: $450 – $1,250\n• Dental Implants: $1,850 – $3,200\nWhich service would you like to book?`,
+      text: `Here is our live treatment fee guide at ${CLINIC_CONFIG.clinicName}:\n${priceLines}\nWhich service would you like to book?`,
       actions: [
         { label: "General Care", service: "General dental care", tab: "request" },
         { label: "Dental Implants", service: "Dental implants", tab: "request" },
@@ -174,10 +186,33 @@ function buildBotReply(rawInput: string): Omit<ChatMessage, "id" | "sender"> {
 }
 
 export function ChatWidget() {
+  const pathname = usePathname();
   const { jumpToBooking } = useBooking();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [liveServices, setLiveServices] = useState<DynamicServiceItem[]>(() =>
+    defaultServices.map((s) => ({
+      slug: s.slug,
+      title: s.title,
+      description: s.description,
+      priceRange: s.priceRange,
+      duration: s.duration,
+    })),
+  );
+
+  useEffect(() => {
+    const sync = () => {
+      fetchDynamicServices().then(setLiveServices).catch(() => {});
+    };
+    sync();
+    window.addEventListener(CLINIC_DATA_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CLINIC_DATA_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, []);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -220,7 +255,7 @@ export function ChatWidget() {
     setIsTyping(true);
 
     setTimeout(() => {
-      const reply = buildBotReply(trimmed);
+      const reply = buildBotReply(trimmed, liveServices);
       setMessages((prev) => [
         ...prev,
         {
@@ -248,6 +283,10 @@ export function ChatWidget() {
       service: action.service,
       tab: action.tab ?? "request",
     });
+  }
+
+  if (pathname?.startsWith("/admin")) {
+    return null;
   }
 
   return (

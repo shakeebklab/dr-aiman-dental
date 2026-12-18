@@ -107,6 +107,9 @@ export function Footer() {
             <Link href="#contact" className="hover:text-[#5FB7E0]">
               Book Appointment
             </Link>
+            <Link href="/admin" className="hover:text-[#5FB7E0]">
+              Doctor Portal
+            </Link>
           </div>
         </div>
       </Container>
