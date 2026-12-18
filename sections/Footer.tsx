@@ -5,33 +5,33 @@ import { SocialIcon } from "@/components/SocialIcon";
 import { CLINIC_CONFIG, clinic, navigation, socialLinks } from "@/lib/data";
 
 const linkClass =
-  "visually-muted inline-block transition-all duration-300 hover:translate-x-1 hover:text-[#5FB7E0]";
+  "visually-muted inline-block text-[15px] transition-colors duration-200 hover:text-[#5FD3F3]";
 
 export function Footer() {
   return (
-    <footer className="footer page-section">
-      <Container className="pb-24 pt-16 md:pb-16">
+    <footer className="footer page-section text-white">
+      <Container className="pb-14 pt-16 sm:pt-20">
         <Reveal>
-          <div className="grid gap-10 border-b border-white/10 pb-12 sm:grid-cols-2 lg:grid-cols-[1.1fr_0.9fr_0.8fr_0.8fr]">
+          <div className="grid gap-10 border-b border-white/12 pb-12 sm:grid-cols-2 lg:grid-cols-[1.2fr_0.85fr_0.85fr_1fr]">
             <div>
-              <Link href="#home" className="group flex items-start gap-3 text-white sm:gap-4">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1E84B5] text-base text-white transition-transform duration-500 group-hover:rotate-[-8deg] sm:h-11 sm:w-11 sm:text-lg">
+              <Link href="#home" className="group inline-flex items-center gap-3 text-white">
+                <span className="font-display grid h-11 w-11 place-items-center rounded-xl bg-[#1574A3] text-xl font-semibold text-white transition-colors group-hover:bg-white group-hover:text-[#0B2A38]">
                   {CLINIC_CONFIG.brandInitial}
                 </span>
-                <span className="max-w-[220px] leading-[0.95]">
-                  <span className="block text-[24px] font-bold tracking-[-0.03em] sm:text-[30px]">
+                <span className="leading-none">
+                  <span className="font-display block text-[26px] font-semibold tracking-[-0.02em]">
                     {CLINIC_CONFIG.brandPrimary}
                   </span>
-                  <span className="mt-2 block text-[24px] font-bold tracking-[-0.03em] sm:text-[30px]">
+                  <span className="mt-1 block text-xs font-semibold uppercase tracking-[0.14em] text-white/65">
                     {CLINIC_CONFIG.brandSecondary}
                   </span>
                 </span>
               </Link>
-              <p className="visually-muted mt-6 max-w-[360px]">
-                The goal of our clinic is to provide friendly, caring dentistry and the highest level
-                of general, cosmetic, and specialist dental treatments.
+              <p className="visually-muted mt-5 max-w-[34ch] text-[15px] leading-[1.68]">
+                Friendly, caring dentistry and the highest level of general, cosmetic, and
+                specialist dental treatments.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-7 flex flex-wrap items-center gap-2.5">
                 {socialLinks.map((social) => (
                   <a
                     key={social.label}
@@ -39,7 +39,7 @@ export function Footer() {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={social.label}
-                    className="grid h-11 w-11 place-items-center rounded-md bg-[#1E84B5] text-white transition-all duration-300 hover:-translate-y-1 hover:bg-white hover:text-[#0E384C]"
+                    className="grid h-10 w-10 place-items-center rounded-xl border border-white/14 bg-white/8 text-white transition-colors hover:border-[#1574A3] hover:bg-[#1574A3]"
                   >
                     <SocialIcon name={social.label} className="h-4 w-4" />
                   </a>
@@ -48,8 +48,10 @@ export function Footer() {
             </div>
 
             <div>
-              <h3 className="text-[22px] text-white sm:text-[24px]">Quick Links</h3>
-              <ul className="mt-6 space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-[0.1em] text-white">
+                Quick Links
+              </h3>
+              <ul className="mt-5 space-y-3">
                 {navigation.slice(0, 4).map((item) => (
                   <li key={item.id}>
                     <Link href={item.href} className={linkClass}>
@@ -61,8 +63,10 @@ export function Footer() {
             </div>
 
             <div>
-              <h3 className="text-[22px] text-white sm:text-[24px]">Social Media</h3>
-              <ul className="mt-6 space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-[0.1em] text-white">
+                Social Media
+              </h3>
+              <ul className="mt-5 space-y-3">
                 {socialLinks.map((social) => (
                   <li key={social.label}>
                     <a href={social.href} target="_blank" rel="noreferrer" className={linkClass}>
@@ -74,8 +78,10 @@ export function Footer() {
             </div>
 
             <div>
-              <h3 className="text-[22px] text-white sm:text-[24px]">Contact Us</h3>
-              <ul className="mt-6 space-y-3">
+              <h3 className="text-sm font-bold uppercase tracking-[0.1em] text-white">
+                Contact Us
+              </h3>
+              <ul className="mt-5 space-y-3">
                 <li>
                   <a href={`mailto:${clinic.email}`} className={linkClass}>
                     {clinic.email}
@@ -86,28 +92,30 @@ export function Footer() {
                     {clinic.phone}
                   </a>
                 </li>
-                <li className="visually-muted">{clinic.address}</li>
+                <li className="visually-muted text-[15px]">{clinic.address}</li>
               </ul>
             </div>
           </div>
         </Reveal>
 
-        <div className="flex flex-col gap-4 pt-8 text-sm text-white/72 md:flex-row md:items-center md:justify-between">
-          <p>Copyright © {new Date().getFullYear()} {clinic.name}. All Rights Reserved.</p>
-          <div className="flex flex-wrap gap-6 md:px-16">
-            <Link href="#home" className="hover:text-[#5FB7E0]">
+        <div className="flex flex-col gap-4 pt-8 text-sm text-white/70 md:flex-row md:items-center md:justify-between">
+          <p>
+            Copyright © {new Date().getFullYear()} {clinic.name}. All Rights Reserved.
+          </p>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="#home" className="hover:text-[#5FD3F3]">
               Home
             </Link>
-            <Link href="#about" className="hover:text-[#5FB7E0]">
+            <Link href="#about" className="hover:text-[#5FD3F3]">
               About Us
             </Link>
-            <Link href="#services" className="hover:text-[#5FB7E0]">
+            <Link href="#services" className="hover:text-[#5FD3F3]">
               Services
             </Link>
-            <Link href="#contact" className="hover:text-[#5FB7E0]">
+            <Link href="#contact" className="hover:text-[#5FD3F3]">
               Book Appointment
             </Link>
-            <Link href="/admin" className="hover:text-[#5FB7E0]">
+            <Link href="/admin" className="font-semibold text-[#5FD3F3] hover:text-white">
               Doctor Portal
             </Link>
           </div>

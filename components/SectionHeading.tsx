@@ -1,28 +1,30 @@
 ﻿import { cn } from "@/lib/utils";
 
 type SectionHeadingProps = {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description: string;
   align?: "left" | "center";
+  tone?: "light" | "dark";
   className?: string;
 };
 
 export function SectionHeading({
-  eyebrow,
   title,
   description,
   align = "left",
+  tone = "light",
   className,
 }: SectionHeadingProps) {
+  const isDark = tone === "dark";
   return (
     <div className={cn(align === "center" && "mx-auto text-center", className)}>
-      <span className={cn("subheading", align === "center" && "justify-center")}>{eyebrow}</span>
-      <h2 className="section-title">{title}</h2>
+      <h2 className={cn("section-title", isDark && "text-white")}>{title}</h2>
       <p
         className={cn(
-          "section-copy mt-5",
-          align === "center" && "mx-auto max-w-2xl",
+          "section-copy mt-4",
+          align === "center" && "mx-auto max-w-[60ch]",
+          isDark && "text-white/75",
         )}
       >
         {description}
@@ -30,4 +32,3 @@ export function SectionHeading({
     </div>
   );
 }
-

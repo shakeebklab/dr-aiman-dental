@@ -32,7 +32,7 @@ export function Button({
     <>
       <span className="relative z-10">{children}</span>
       <span className="theme-button__icon" aria-hidden="true">
-        <ArrowUpRight className="h-5 w-5" strokeWidth={2.4} />
+        <ArrowUpRight className="h-4 w-4" strokeWidth={2.25} />
       </span>
     </>
   );

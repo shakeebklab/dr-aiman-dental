@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Star } from "lucide-react";
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
 import { SectionHeading } from "@/components/SectionHeading";
@@ -7,55 +8,74 @@ import { reasons } from "@/lib/data";
 export function WhyChooseUs() {
   return (
     <section id="why-us" className="page-section section-soft section-spacing">
-      <Container className="grid items-start gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-14">
+      <Container className="grid items-start gap-12 lg:grid-cols-[1.06fr_0.94fr] lg:gap-16">
         <div>
           <Reveal>
             <SectionHeading
-              eyebrow="Why Choose Us"
               title="Diagnosis of Dental Diseases"
               description="Accurate diagnosis is the foundation of great dental care. Here is what sets our clinic apart."
             />
           </Reveal>
 
-          <div className="mt-8 grid gap-5 sm:mt-10 sm:grid-cols-2">
-            {reasons.map((reason, index) => (
-              <Reveal key={reason.title} delay={index * 0.06} className="h-full">
-                <article className="group feature-card panel-card h-full rounded-[26px] p-5 sm:p-6">
-                  <div className="mb-5 grid h-12 w-12 place-items-center rounded-[16px] bg-[#EFF8FF] text-[#1E84B5] transition-all duration-500 group-hover:-rotate-6 group-hover:bg-[#1E84B5] group-hover:text-white sm:mb-6 sm:h-14 sm:w-14 sm:rounded-[18px]">
-                    <reason.icon className="h-7 w-7" strokeWidth={1.8} />
+          <Reveal delay={0.1}>
+            <div className="mt-10 grid border-t border-[#0B2A38]/12 sm:grid-cols-2 sm:gap-x-8">
+              {reasons.map((reason) => (
+                <article
+                  key={reason.title}
+                  className="group border-b border-[#0B2A38]/12 py-6 transition-colors"
+                >
+                  <div className="flex items-start gap-4">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white text-[#1574A3] shadow-[0_4px_14px_rgba(11,42,56,0.06)] transition-colors duration-300 group-hover:bg-[#0B2A38] group-hover:text-white">
+                      <reason.icon className="h-5 w-5" strokeWidth={1.8} />
+                    </span>
+                    <div>
+                      <h3 className="text-[17.5px] font-bold text-[#0B2A38]">{reason.title}</h3>
+                      <p className="mt-1.5 text-[14.5px] leading-[1.65] text-[#4A6572]">
+                        {reason.description}
+                      </p>
+                    </div>
                   </div>
-                  <h3 className="text-[20px] sm:text-[22px]">{reason.title}</h3>
-                  <p className="mt-3">{reason.description}</p>
                 </article>
-              </Reveal>
-            ))}
-          </div>
+              ))}
+            </div>
+          </Reveal>
         </div>
 
-        <Reveal variant="right" className="lg:sticky lg:top-28">
-          <div className="group relative">
-            <div className="relative min-h-[320px] overflow-hidden rounded-[28px] sm:min-h-[460px] sm:rounded-[34px] lg:min-h-[700px]">
+        <Reveal variant="right" className="lg:sticky lg:top-24">
+          <div className="group relative overflow-hidden rounded-[28px] border border-[#0B2A38]/10 bg-[#E5EFF4] shadow-[0_24px_60px_rgba(11,42,56,0.1)] sm:rounded-[32px]">
+            <div className="relative min-h-[340px] sm:min-h-[460px] lg:min-h-[600px]">
               <Image
                 src="/photos/clinic-room.jpg"
                 alt="Modern dental clinic treatment room"
                 fill
-                sizes="(min-width: 1024px) 45vw, 100vw"
-                className="object-cover transition-transform duration-[1.2s] ease-out group-hover:scale-105"
+                sizes="(min-width: 1024px) 44vw, 100vw"
+                className="object-cover transition-transform duration-[1.1s] ease-out group-hover:scale-[1.04]"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#0B2A38]/82 via-[#0B2A38]/30 to-transparent"
               />
             </div>
-            <div className="floating-card animate-float left-3 top-3 rounded-[20px] px-4 py-4 sm:left-8 sm:top-8 sm:rounded-[24px] sm:px-5 sm:py-5">
-              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#1E84B5]">
-                Smart Care
-              </p>
-              <p className="mt-2 max-w-[180px] text-base font-semibold text-[#0E384C] sm:text-lg">
-                Guided treatment in a calm environment
-              </p>
-            </div>
-            <div className="floating-card animate-float-slow bottom-4 right-3 rounded-[20px] px-4 py-4 sm:bottom-10 sm:right-8 sm:rounded-[24px] sm:px-5 sm:py-5">
-              <p className="text-[32px] font-bold leading-none tracking-[-0.04em] text-[#0E384C] sm:text-[42px]">
-                5.0
-              </p>
-              <p className="mt-2 text-sm font-medium text-[#527282]">Trusted Google rating</p>
+
+            <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-[18px] border border-white/18 bg-[#0B2A38]/82 px-5 py-4 text-white backdrop-blur-xs sm:inset-x-6 sm:bottom-6">
+              <div>
+                <p className="font-display text-lg font-medium leading-tight text-white">
+                  Guided treatment in a calm room
+                </p>
+                <p className="mt-0.5 text-xs text-white/75">
+                  Digital diagnostics and comfort-first care
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-display tabular-nums text-2xl font-semibold leading-none text-white">
+                  5.0
+                </p>
+                <div className="mt-1 flex items-center justify-end gap-0.5 text-[#C89B54]">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="h-3 w-3 fill-current" />
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </Reveal>

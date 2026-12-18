@@ -4,7 +4,8 @@ import { motion, useScroll, useTransform } from "framer-motion";
 import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Clock3, PhoneCall, ShieldCheck, Sparkles, Star } from "lucide-react";
+import { ArrowUpRight, CalendarCheck2, Clock3, PhoneCall, Star } from "lucide-react";
+import { useBooking } from "@/components/BookingProvider";
 import { Button } from "@/components/Button";
 import { Container } from "@/components/Container";
 import { Reveal } from "@/components/Reveal";
@@ -14,80 +15,84 @@ const ease = [0.16, 1, 0.3, 1] as const;
 
 const headline = [
   <>
-    Experience <span className="text-[#1E84B5]">Dental</span>
+    Experience{" "}
+    <em className="font-display italic font-medium text-[#1574A3]">Dental</em>
   </>,
   "Excellence with a",
   "Gentle Touch",
 ];
 
 export function Hero() {
+  const { jumpToBooking } = useBooking();
   const { scrollY } = useScroll();
-  // Exposed as a CSS variable and only applied from `lg` up, so the portrait
-  // never drifts into the cards below it on stacked (mobile) layouts.
-  const parallax = useTransform(scrollY, [0, 600], ["0px", "48px"]);
+  const parallax = useTransform(scrollY, [0, 600], ["0px", "36px"]);
 
   return (
-    <section id="home" className="page-section hero-gradient pt-8 md:pt-10">
-      <Container className="grid items-center gap-10 pb-8 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pb-0 lg:pt-16">
-        <div className="max-w-[720px]">
-          <Reveal>
-            <span className="subheading">{CLINIC_CONFIG.clinicName}</span>
-          </Reveal>
-          <h1 className="max-w-[760px] text-[26px] font-bold leading-[1.08] tracking-[-0.02em] text-[#0E384C] sm:text-[44px] lg:text-[58px] xl:text-[64px]">
+    <section id="home" className="page-section hero-gradient pt-8 md:pt-12">
+      <Container className="grid items-center gap-10 pb-10 pt-4 lg:grid-cols-[1.06fr_0.94fr] lg:gap-14 lg:pb-12 lg:pt-10">
+        <div className="max-w-[660px]">
+          <h1 className="font-display max-w-[700px] text-[clamp(2.45rem,4.6vw,4.35rem)] font-semibold leading-[1.03] tracking-[-0.03em] text-[#0B2A38]">
             {headline.map((line, index) => (
               <span key={index} className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
                 <motion.span
                   className="block"
-                  initial={{ y: "110%" }}
+                  initial={{ y: "108%" }}
                   animate={{ y: 0 }}
-                  transition={{ duration: 0.9, ease, delay: 0.15 + index * 0.12 }}
+                  transition={{ duration: 0.85, ease, delay: 0.08 + index * 0.1 }}
                 >
                   {line}
                 </motion.span>
               </span>
             ))}
           </h1>
-          <Reveal delay={0.45}>
-            <p className="mt-5 max-w-[560px] text-base sm:mt-6 sm:text-lg">
+
+          <Reveal delay={0.35}>
+            <p className="mt-6 max-w-[54ch] text-[16px] leading-[1.72] text-[#4A6572] sm:text-[17.5px]">
               From routine checkups to complete smile makeovers, our team pairs modern technology
-              with a calm, caring approach, so every visit feels comfortable and every result
-              lasts.
+              with a calm, caring approach—so every visit feels comfortable and every result lasts.
             </p>
           </Reveal>
-          <Reveal delay={0.55}>
-            <div className="mt-8 flex flex-col gap-4 sm:mt-10 sm:flex-row sm:items-center">
+
+          <Reveal delay={0.45}>
+            <div className="mt-8 flex flex-col gap-3.5 sm:mt-9 sm:flex-row sm:items-center sm:gap-5">
               <Button href="#contact">Make An Appointment</Button>
+              <button
+                type="button"
+                onClick={() => jumpToBooking({ tab: "live" })}
+                className="group inline-flex cursor-pointer items-center justify-center gap-2 rounded-full px-4 py-3 text-[15px] font-semibold text-[#0B2A38] underline decoration-[#1574A3]/45 decoration-[1.5px] underline-offset-[6px] hover:text-[#1574A3] hover:decoration-[#1574A3] sm:justify-start"
+              >
+                <CalendarCheck2 className="h-4 w-4 text-[#1574A3]" />
+                <span>View Live Open Slots</span>
+              </button>
             </div>
           </Reveal>
-          <Reveal delay={0.65}>
-            <div className="mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#0E384C1A] pt-6 text-sm font-medium text-[#0E384C] sm:mt-10 sm:pt-7">
+
+          <Reveal delay={0.55}>
+            <div className="mt-9 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[#0B2A38]/12 pt-6 text-sm font-medium text-[#0B2A38] sm:mt-11">
               <span>Google Rating</span>
-              <span className="text-[#1E84B5]">5.0</span>
-              <div className="flex items-center gap-1 text-[#FDBA3C]" role="img" aria-label="5 out of 5 stars">
+              <span className="tabular-nums font-bold text-[#0B2A38]">5.0</span>
+              <div
+                className="flex items-center gap-0.5 text-[#C89B54]"
+                role="img"
+                aria-label="5 out of 5 stars"
+              >
                 {Array.from({ length: 5 }).map((_, index) => (
-                  <motion.span
-                    key={index}
-                    initial={{ opacity: 0, scale: 0.4 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: 0.4, ease, delay: 0.9 + index * 0.08 }}
-                  >
-                    <Star className="h-4 w-4 fill-current" />
-                  </motion.span>
+                  <Star key={index} className="h-4 w-4 fill-current" />
                 ))}
               </div>
-              <span className="text-[#527282]">Based on 492 Reviews</span>
+              <span className="text-[#4A6572]">Based on 492 Reviews</span>
             </div>
           </Reveal>
         </div>
 
         <motion.div
           style={{ "--parallax": parallax } as CSSProperties}
-          className="relative pb-8 sm:pb-14 lg:translate-y-(--parallax) lg:pb-0"
+          className="relative lg:translate-y-(--parallax)"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 30 }}
+            initial={{ opacity: 0, scale: 0.96, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 1, ease, delay: 0.2 }}
+            transition={{ duration: 0.9, ease, delay: 0.14 }}
             className="hero-portrait"
           >
             <Image
@@ -95,110 +100,81 @@ export function Hero() {
               alt={`${CLINIC_CONFIG.leadDoctorName}, ${CLINIC_CONFIG.leadDoctorTitle}`}
               fill
               priority
-              sizes="(min-width: 1320px) 600px, (min-width: 1024px) 46vw, 100vw"
+              sizes="(min-width: 1320px) 580px, (min-width: 1024px) 46vw, 100vw"
               className="hero-portrait-image"
             />
-
-            <div className="hero-spark hero-spark--primary" aria-hidden="true">
-              <Sparkles className="h-10 w-10 fill-current sm:h-12 sm:w-12" />
-            </div>
-
-            <div className="hero-spark hero-spark--secondary" aria-hidden="true">
-              <Sparkles className="h-6 w-6 fill-current sm:h-8 sm:w-8" />
-            </div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease, delay: 0.8 }}
-              className="floating-card animate-float bottom-4 left-3 flex w-[168px] items-center gap-3 p-3 sm:bottom-8 sm:left-8 sm:w-[196px]"
-            >
-              <div className="relative h-12 w-12 overflow-hidden rounded-2xl sm:h-14 sm:w-14">
-                <Image
-                  src={CLINIC_CONFIG.leadDoctorImage}
-                  alt=""
-                  fill
-                  priority
-                  sizes="56px"
-                  className="object-cover object-top"
-                />
-              </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0B2A38]/80 via-[#0B2A38]/28 to-transparent"
+            />
+            {/* Single grounded architectural caption plaque */}
+            <div className="absolute inset-x-4 bottom-4 flex flex-wrap items-end justify-between gap-3 rounded-[20px] border border-white/18 bg-[#0B2A38]/82 px-5 py-4 text-white backdrop-blur-xs sm:inset-x-6 sm:bottom-6">
               <div>
-                <p className="text-sm font-semibold text-[#0E384C]">{CLINIC_CONFIG.leadDoctorName}</p>
-                <p className="text-xs text-[#527282]">{CLINIC_CONFIG.leadDoctorTitle}</p>
+                <p className="font-display text-lg font-semibold leading-tight text-white sm:text-xl">
+                  {CLINIC_CONFIG.leadDoctorName}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-white/80 sm:text-[13px]">
+                  {CLINIC_CONFIG.leadDoctorTitle}
+                </p>
               </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, ease, delay: 1 }}
-              className="floating-card animate-float-slow right-3 top-4 flex h-14 w-14 items-center justify-center rounded-full text-[#1E84B5] sm:right-8 sm:top-7 sm:h-16 sm:w-16"
-            >
-              <ShieldCheck className="h-6 w-6 sm:h-7 sm:w-7" />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, x: 24 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.7, ease, delay: 0.95 }}
-              className="floating-card animate-float-slow right-3 bottom-24 flex w-[160px] items-center gap-3 rounded-[22px] px-3 py-3 sm:right-8 sm:bottom-36 sm:w-[184px] sm:px-4 sm:py-4"
-            >
-              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#EFF8FF] text-[#1E84B5] sm:h-12 sm:w-12">
-                <Star className="h-5 w-5 fill-current" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-[#0E384C]">Gentle care</p>
-                <p className="text-xs text-[#527282]">Trusted treatment</p>
-              </div>
-            </motion.div>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/14 px-3 py-1 text-xs font-semibold text-white">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                Mon–Sat · {CLINIC_CONFIG.city}
+              </span>
+            </div>
           </motion.div>
         </motion.div>
       </Container>
 
-      <Container className="pb-12 pt-6 lg:pb-16 lg:pt-10">
-        <div className="grid gap-5 lg:grid-cols-[1.2fr_1fr_1fr]">
-          <Reveal variant="left">
+      {/* Unified architectural quick-access ribbon */}
+      <Container className="pb-14 pt-2 lg:pb-16 lg:pt-6">
+        <Reveal delay={0.12}>
+          <div className="grid overflow-hidden rounded-[22px] border border-[#0B2A38]/10 bg-white shadow-[0_18px_48px_rgba(11,42,56,0.06)] lg:grid-cols-[1.08fr_1fr_1fr]">
             <a
               href={clinic.phoneHref}
-              className="group dark-panel panel-card block h-full rounded-[28px] px-6 py-6 transition-all duration-300 hover:-translate-y-1 sm:px-7 sm:py-7"
+              className="group flex items-center gap-4 bg-[#0B2A38] px-6 py-6 text-white transition-colors hover:bg-[#113C50] sm:px-7"
             >
-              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-300 group-hover:bg-[#1E84B5]">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/12 text-[#5FD3F3] transition-colors group-hover:bg-[#1574A3] group-hover:text-white">
                 <PhoneCall className="h-5 w-5 group-hover:animate-[ring_0.8s_ease-in-out]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-white/70">
+                  Direct Line
+                </p>
+                <p className="tabular-nums mt-0.5 text-lg font-bold text-white">{clinic.phone}</p>
               </div>
-              <h3 className="text-xl font-semibold text-white sm:text-2xl">Need Dental Services?</h3>
-              <p className="mt-2 visually-muted">Call us: {clinic.phone}</p>
             </a>
-          </Reveal>
-          <Reveal delay={0.08}>
-            <div className="panel-card h-full rounded-[28px] px-6 py-6 sm:px-7 sm:py-7">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#EFF8FF] text-[#1E84B5]">
+
+            <div className="flex items-center gap-4 border-t border-[#0B2A38]/10 px-6 py-6 sm:px-7 lg:border-l lg:border-t-0">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#E7F4FA] text-[#1574A3]">
                 <Clock3 className="h-5 w-5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#4A6572]">
+                  Opening Hours
+                </p>
+                <p className="mt-0.5 text-[15.5px] font-semibold text-[#0B2A38]">{clinic.hours}</p>
               </div>
-              <h3 className="text-xl font-semibold sm:text-2xl">Opening Hours</h3>
-              <p className="mt-2">{clinic.hours}</p>
             </div>
-          </Reveal>
-          <Reveal delay={0.16} variant="right">
+
             <Link
               href="#contact"
-              className="group panel-card block h-full rounded-[28px] border-transparent bg-[#1E84B5] px-6 py-6 text-white transition-all duration-300 hover:-translate-y-1 hover:bg-[#1A77A3] sm:px-7 sm:py-7"
+              className="group flex items-center justify-between gap-4 border-t border-[#0B2A38]/10 bg-[#FAFBFD] px-6 py-6 transition-colors hover:bg-[#E7F4FA] sm:px-7 lg:border-l lg:border-t-0"
             >
-              <div className="flex items-start justify-between gap-4">
-                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-white/70">
-                  Quick Access
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.1em] text-[#1574A3]">
+                  Instant Booking
                 </p>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-[#1E84B5] transition-transform duration-500 group-hover:rotate-45">
-                  <ArrowUpRight className="h-5 w-5" strokeWidth={2.4} />
-                </span>
+                <p className="mt-0.5 text-[16px] font-bold text-[#0B2A38]">
+                  Reserve a Live Slot
+                </p>
               </div>
-              <h3 className="mt-2 text-xl font-semibold text-white sm:text-2xl">Make an appointment</h3>
-              <p className="mt-2 text-white/80">
-                Reserve your consultation online with a single click.
-              </p>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1574A3] text-white transition-transform duration-300 group-hover:rotate-45 group-hover:bg-[#0B2A38]">
+                <ArrowUpRight className="h-4.5 w-4.5" strokeWidth={2.25} />
+              </span>
             </Link>
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </Container>
     </section>
   );

@@ -1,5 +1,5 @@
 ﻿import type { Metadata, Viewport } from "next";
-import { Lato } from "next/font/google";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import { BackToTop } from "@/components/BackToTop";
 import { BookingProvider } from "@/components/BookingProvider";
 import { ChatWidget } from "@/components/ChatWidget";
@@ -9,10 +9,17 @@ import { ScrollProgress } from "@/components/ScrollProgress";
 import { CLINIC_CONFIG } from "@/lib/data";
 import "./globals.css";
 
-const lato = Lato({
-  variable: "--font-lato",
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "700", "900"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const fraunces = Fraunces({
+  variable: "--font-display",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -22,14 +29,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1E84B5",
+  themeColor: "#0B2A38",
 };
 
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${lato.variable} antialiased`}>
+    <html
+      lang="en"
+      className={`${plusJakartaSans.variable} ${fraunces.variable} antialiased`}
+    >
       <body className="site-shell">
         <DentalLoader />
         <MotionProvider>

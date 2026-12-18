@@ -20,73 +20,74 @@ function initials(name: string) {
 
 export function Testimonials() {
   return (
-    <section id="testimonials" className="page-section section-spacing">
+    <section id="testimonials" className="page-section section-spacing bg-[#FAFBFD]">
       <Container>
-        <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,0.44fr)_minmax(0,0.56fr)] xl:gap-10">
-          <Reveal variant="left" className="min-w-0">
-            <div className="panel-card mx-auto w-full max-w-[720px] rounded-[30px] bg-[#EFF8FF] p-6 sm:p-8 xl:mx-0 xl:max-w-none">
+        <Reveal>
+          <div className="overflow-hidden rounded-[32px] bg-[#0B2A38] px-6 py-10 text-white shadow-[0_28px_70px_rgba(11,42,56,0.16)] sm:px-10 sm:py-12 lg:grid lg:grid-cols-[0.42fr_0.58fr] lg:items-center lg:gap-12 lg:px-14 lg:py-16">
+            <div className="min-w-0">
               <SectionHeading
-                eyebrow="Testimonials"
+                tone="dark"
                 title="What Our Patients Say"
                 description="Real words from the patients and families who trust us with their smiles."
               />
-              <div className="mt-8 rounded-[24px] bg-white p-5 sm:mt-10 sm:rounded-[28px] sm:p-7">
-                <h3 className="text-[34px] font-bold leading-none tracking-[-0.04em] text-[#0E384C] sm:text-[44px]">
-                  4.7/5
-                </h3>
-                <p className="mt-3">This rating is given by patients after visiting our clinic.</p>
-                <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="flex items-center gap-1 text-[#FDBA3C]" role="img" aria-label="5 out of 5 stars">
-                    {Array.from({ length: 5 }).map((_, index) => (
-                      <Star key={index} className="h-5 w-5 fill-current" />
-                    ))}
-                  </div>
-                  <span className="text-sm font-medium leading-6 text-[#0E384C]">
+
+              <div className="mt-8 border-t border-white/14 pt-6 sm:mt-10">
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-display tabular-nums text-[42px] font-semibold leading-none tracking-[-0.03em] text-white sm:text-[50px]">
+                    4.7
+                  </span>
+                  <span className="tabular-nums text-lg font-medium text-white/65">/ 5.0</span>
+                </div>
+                <div
+                  className="mt-3 flex items-center gap-1 text-[#C89B54]"
+                  role="img"
+                  aria-label="5 out of 5 stars"
+                >
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <Star key={index} className="h-4.5 w-4.5 fill-current" />
+                  ))}
+                  <span className="ml-2 text-sm font-medium text-white/80">
                     For excellent service
                   </span>
                 </div>
               </div>
             </div>
-          </Reveal>
 
-          <Reveal variant="right" className="min-w-0">
-            <div className="panel-card mx-auto w-full max-w-[720px] rounded-[30px] p-3 sm:p-6 xl:mx-0 xl:max-w-none">
+            <div className="mt-10 min-w-0 border-t border-white/14 pt-8 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
               <Swiper
                 modules={[Autoplay, Pagination]}
-                spaceBetween={24}
+                spaceBetween={28}
                 slidesPerView={1}
-                speed={700}
+                speed={650}
                 loop
                 autoHeight
-                autoplay={{ delay: 4200, disableOnInteraction: false, pauseOnMouseEnter: true }}
+                autoplay={{ delay: 4500, disableOnInteraction: false, pauseOnMouseEnter: true }}
                 pagination={{ clickable: true }}
                 className="pb-12!"
               >
                 {testimonials.map((item) => (
                   <SwiperSlide key={item.name} className="testimonial-slide">
-                    <article className="flex flex-col rounded-[24px] bg-[#EFF8FF] p-5 sm:p-9">
+                    <article className="flex flex-col">
                       <Quote
                         aria-hidden="true"
-                        className="mb-4 h-12 w-12 fill-current text-[#1E84B5]/15 sm:mb-6 sm:h-14 sm:w-14"
+                        className="mb-5 h-10 w-10 fill-current text-[#5FD3F3]/40"
                         strokeWidth={0}
                       />
-                      <p className="text-base leading-7 text-[#0E384C] sm:text-lg sm:leading-8">
-                        {item.quote}
-                      </p>
-                      <div className="mt-6 flex items-center gap-4 sm:mt-8">
+                      <blockquote className="font-display text-[22px] italic font-medium leading-[1.45] text-white sm:text-[26px]">
+                        &ldquo;{item.quote}&rdquo;
+                      </blockquote>
+                      <div className="mt-8 flex items-center gap-4">
                         <span
                           aria-hidden="true"
-                          className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#1E84B5] text-lg font-bold text-white sm:h-16 sm:w-16 sm:text-xl"
+                          className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#1574A3] text-sm font-bold text-white"
                         >
                           {initials(item.name)}
                         </span>
                         <div>
-                          <h3 className="text-[22px] sm:text-[24px]">{item.name}</h3>
-                          <p className="text-sm font-medium uppercase tracking-[0.14em] text-[#1E84B5]">
-                            {item.role}
-                          </p>
+                          <p className="text-[17px] font-bold text-white">{item.name}</p>
+                          <p className="text-sm text-white/70">{item.role}</p>
                         </div>
-                        <span className="ml-auto hidden text-sm font-semibold text-[#0E384C] sm:block">
+                        <span className="tabular-nums ml-auto hidden rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#5FD3F3] sm:inline-block">
                           {item.rating}
                         </span>
                       </div>
@@ -95,8 +96,8 @@ export function Testimonials() {
                 ))}
               </Swiper>
             </div>
-          </Reveal>
-        </div>
+          </div>
+        </Reveal>
       </Container>
     </section>
   );

@@ -1,15 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Bot,
-  CalendarCheck2,
-  MessageSquareText,
-  PhoneCall,
-  Send,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { CalendarCheck2, PhoneCall, Send, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useBooking, type BookingTab } from "@/components/BookingProvider";
@@ -55,6 +47,128 @@ const QUICK_REPLIES = [
   "Opening Hours",
   "Emergency Care",
 ] as const;
+
+function AnimatedAriaRobot({
+  size = 44,
+  animated = true,
+  className,
+}: {
+  size?: number;
+  animated?: boolean;
+  className?: string;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className={cn(animated && "robo-float", "shrink-0", className)}
+    >
+      {/* Antenna */}
+      <g className={animated ? "robo-antenna" : undefined}>
+        <line
+          x1="32"
+          y1="14"
+          x2="32"
+          y2="6"
+          stroke="#5FD3F3"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        />
+        <circle cx="32" cy="5.5" r="3.4" fill="#5FD3F3" />
+        <circle cx="31" cy="4.4" r="1.1" fill="#FFFFFF" fillOpacity="0.9" />
+      </g>
+
+      {/* Side ear pods */}
+      <rect x="8.5" y="26" width="5.5" height="12" rx="2.75" fill="#1574A3" />
+      <rect x="50" y="26" width="5.5" height="12" rx="2.75" fill="#1574A3" />
+
+      {/* Head shell */}
+      <rect
+        x="13"
+        y="15"
+        width="38"
+        height="31"
+        rx="12"
+        fill="#FFFFFF"
+        stroke="#0B2A38"
+        strokeWidth="2.2"
+      />
+      {/* Top specular highlight */}
+      <path
+        d="M21 19.5H36"
+        stroke="#E7F4FA"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+
+      {/* Visor screen */}
+      <rect x="18" y="21.5" width="28" height="18" rx="7" fill="#0B2A38" />
+      {/* Subtle visor glare */}
+      <path
+        d="M21 25.5C21 24.4 21.9 23.5 23 23.5H32"
+        stroke="#5FD3F3"
+        strokeOpacity="0.28"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+
+      {/* Blinking eyes */}
+      <g className={animated ? "robo-blink" : undefined}>
+        <rect x="24" y="26.5" width="4.6" height="5.6" rx="2.3" fill="#5FD3F3" />
+        <rect x="35.4" y="26.5" width="4.6" height="5.6" rx="2.3" fill="#5FD3F3" />
+        <circle cx="25.5" cy="28" r="1" fill="#FFFFFF" />
+        <circle cx="36.9" cy="28" r="1" fill="#FFFFFF" />
+      </g>
+
+      {/* Friendly smile */}
+      <path
+        d="M28 34.5C29.4 36 34.6 36 36 34.5"
+        stroke="#5FD3F3"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+
+      {/* Neck & torso */}
+      <rect x="28" y="46" width="8" height="3.5" rx="1.5" fill="#1574A3" />
+      <rect
+        x="21"
+        y="49"
+        width="22"
+        height="11"
+        rx="5.5"
+        fill="#FFFFFF"
+        stroke="#0B2A38"
+        strokeWidth="2"
+      />
+      <circle cx="32" cy="54.5" r="2.6" fill="#1574A3" />
+      <circle cx="32" cy="54.5" r="1" fill="#5FD3F3" />
+
+      {/* Left arm */}
+      <path
+        d="M20.5 52C17.5 52.5 16 54.5 16 56.5"
+        stroke="#FFFFFF"
+        strokeWidth="3.6"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="56.5" r="2" fill="#5FD3F3" />
+
+      {/* Animated waving right arm */}
+      <g className={animated ? "robo-wave" : undefined}>
+        <path
+          d="M43.5 52C47.2 51.4 49.5 48.2 51 44.5"
+          stroke="#FFFFFF"
+          strokeWidth="3.8"
+          strokeLinecap="round"
+        />
+        <circle cx="51.2" cy="43.8" r="2.6" fill="#5FD3F3" stroke="#0B2A38" strokeWidth="1.2" />
+      </g>
+    </svg>
+  );
+}
 
 function buildBotReply(
   rawInput: string,
@@ -169,9 +283,7 @@ function buildBotReply(
   if (/\b(insurance|payment|finance|financing|plan|cover|delta|cigna|aetna)\b/.test(input)) {
     return {
       text: `We accept 75+ major dental insurance plans and handle claim filing for you, plus we offer flexible monthly payment options for implants and cosmetic care.`,
-      actions: [
-        { label: "Book & Verify Insurance", tab: "request" },
-      ],
+      actions: [{ label: "Book & Verify Insurance", tab: "request" }],
     };
   }
 
@@ -213,6 +325,7 @@ export function ChatWidget() {
       window.removeEventListener("storage", sync);
     };
   }, []);
+
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
@@ -290,33 +403,34 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50">
+    <div className="pointer-events-none fixed inset-0 z-50">
+      {/* Chat Drawer (center-right on desktop, bottom sheet on mobile) */}
       <AnimatePresence>
         {open && (
           <motion.section
-            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.96 }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, x: 24, scale: 0.96 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 20, scale: 0.96 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             aria-label="AI Dental Receptionist chat"
-            className="pointer-events-auto fixed bottom-20 left-4 right-4 flex max-h-[min(540px,calc(100dvh-6.75rem))] flex-col overflow-hidden rounded-[24px] border border-[#0E384C]/12 bg-white shadow-[0_26px_70px_rgba(14,56,76,0.24)] sm:bottom-24 sm:left-auto sm:right-7 sm:w-[385px]"
+            className="pointer-events-auto fixed bottom-3 left-3 right-3 flex max-h-[min(540px,calc(100dvh-5rem))] flex-col overflow-hidden rounded-[24px] border border-[#0B2A38]/12 bg-white shadow-[0_28px_72px_rgba(11,42,56,0.24)] sm:bottom-auto sm:left-auto sm:right-6 sm:top-1/2 sm:max-h-[min(600px,calc(100dvh-3rem))] sm:w-[400px] sm:-translate-y-1/2"
           >
             {/* Header */}
-            <header className="flex items-center justify-between gap-3 bg-[#0E384C] px-4 py-3.5 text-white">
+            <header className="flex items-center justify-between gap-3 bg-[#0B2A38] px-4 py-3.5 text-white">
               <div className="flex items-center gap-3">
-                <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#1E84B5] text-white">
-                  <Bot className="h-5 w-5" />
+                <div className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#1574A3]/30 ring-1 ring-white/15">
+                  <AnimatedAriaRobot size={38} animated />
                   <span
-                    className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0E384C] bg-emerald-400"
+                    className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#0B2A38] bg-emerald-400"
                     aria-hidden="true"
                   />
-                </span>
+                </div>
                 <div>
                   <h2 className="text-sm font-bold leading-tight text-white">
-                    Aria · AI Dental Receptionist
+                    Aria · AI Receptionist
                   </h2>
-                  <p className="mt-0.5 text-[11px] text-white/75">
-                    Instant answers &amp; booking · {CLINIC_CONFIG.city}
+                  <p className="mt-0.5 text-[11.5px] text-white/75">
+                    Online · {CLINIC_CONFIG.city}
                   </p>
                 </div>
               </div>
@@ -333,7 +447,7 @@ export function ChatWidget() {
             {/* Messages */}
             <div
               ref={scrollRef}
-              className="flex-1 space-y-3.5 overflow-y-auto bg-[#EFF8FF]/70 px-4 py-4"
+              className="flex-1 space-y-3.5 overflow-y-auto bg-[#F1F6F9] px-4 py-4"
             >
               {messages.map((msg) => (
                 <div
@@ -345,10 +459,10 @@ export function ChatWidget() {
                 >
                   <div
                     className={cn(
-                      "max-w-[88%] whitespace-pre-line rounded-[18px] px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-xs",
+                      "max-w-[88%] whitespace-pre-line rounded-[16px] px-3.5 py-2.5 text-[13.5px] leading-relaxed",
                       msg.sender === "user"
-                        ? "rounded-br-sm bg-[#1E84B5] text-white"
-                        : "rounded-bl-sm border border-[#0E384C]/8 bg-white text-[#0E384C]",
+                        ? "rounded-br-sm bg-[#1574A3] text-white"
+                        : "rounded-bl-sm border border-[#0B2A38]/8 bg-white text-[#0B2A38] shadow-[0_2px_8px_rgba(11,42,56,0.04)]",
                     )}
                   >
                     {msg.text}
@@ -361,7 +475,7 @@ export function ChatWidget() {
                           key={action.label}
                           type="button"
                           onClick={() => handleActionClick(action)}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1E84B5]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#1E84B5] transition-colors hover:border-[#1E84B5] hover:bg-[#1E84B5] hover:text-white"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#1574A3]/30 bg-white px-3 py-1.5 text-xs font-semibold text-[#1574A3] hover:border-[#1574A3] hover:bg-[#1574A3] hover:text-white"
                         >
                           {action.href ? (
                             <PhoneCall className="h-3 w-3" />
@@ -378,23 +492,23 @@ export function ChatWidget() {
 
               {isTyping && (
                 <div className="flex items-start">
-                  <div className="inline-flex items-center gap-1 rounded-[18px] rounded-bl-sm border border-[#0E384C]/8 bg-white px-3.5 py-2.5">
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1E84B5] [animation-delay:0ms]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1E84B5] [animation-delay:150ms]" />
-                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1E84B5] [animation-delay:300ms]" />
+                  <div className="inline-flex items-center gap-1.5 rounded-[16px] rounded-bl-sm border border-[#0B2A38]/8 bg-white px-3.5 py-3">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1574A3] [animation-delay:0ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1574A3] [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-[#1574A3] [animation-delay:300ms]" />
                   </div>
                 </div>
               )}
             </div>
 
             {/* Quick replies */}
-            <div className="flex flex-wrap gap-1.5 border-t border-[#0E384C]/8 bg-white px-3.5 py-2.5">
+            <div className="flex flex-wrap gap-1.5 border-t border-[#0B2A38]/8 bg-white px-3.5 py-2.5">
               {QUICK_REPLIES.map((label) => (
                 <button
                   key={label}
                   type="button"
                   onClick={() => sendMessage(label)}
-                  className="cursor-pointer rounded-full bg-[#EFF8FF] px-2.5 py-1 text-[11.5px] font-semibold text-[#0E384C] transition-colors hover:bg-[#1E84B5] hover:text-white"
+                  className="cursor-pointer rounded-full bg-[#F1F6F9] px-2.5 py-1 text-[11.5px] font-semibold text-[#0B2A38] hover:bg-[#1574A3] hover:text-white"
                 >
                   {label}
                 </button>
@@ -404,7 +518,7 @@ export function ChatWidget() {
             {/* Input */}
             <form
               onSubmit={handleFormSubmit}
-              className="flex items-center gap-2 border-t border-[#0E384C]/8 bg-white px-3.5 py-3"
+              className="flex items-center gap-2 border-t border-[#0B2A38]/8 bg-white px-3.5 py-3"
             >
               <input
                 type="text"
@@ -412,13 +526,13 @@ export function ChatWidget() {
                 onChange={(event) => setInput(event.target.value)}
                 placeholder="Ask about services, pricing, or booking..."
                 aria-label="Message AI dental receptionist"
-                className="h-10 flex-1 rounded-full border border-[#0E384C]/12 bg-[#EFF8FF]/60 px-4 text-sm text-[#0E384C] outline-none placeholder:text-[#527282]/75 focus:border-[#1E84B5] focus:bg-white"
+                className="h-10 flex-1 rounded-full border border-[#0B2A38]/14 bg-[#F1F6F9]/70 px-4 text-sm text-[#0B2A38] outline-none placeholder:text-[#6B8490] focus:border-[#1574A3] focus:bg-white"
               />
               <button
                 type="submit"
                 disabled={!input.trim() || isTyping}
                 aria-label="Send message"
-                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#1E84B5] text-white transition-colors hover:bg-[#0E384C] disabled:cursor-not-allowed disabled:opacity-45"
+                className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-[#1574A3] text-white hover:bg-[#0B2A38] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-4 w-4" />
               </button>
@@ -427,28 +541,41 @@ export function ChatWidget() {
         )}
       </AnimatePresence>
 
-      {/* Floating Launcher Button (Bottom-Right) */}
-      <button
-        type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        aria-expanded={open}
-        aria-label={open ? "Close AI dental receptionist" : "Open AI dental receptionist"}
-        className="pointer-events-auto fixed bottom-5 right-5 z-50 flex cursor-pointer items-center gap-2.5 rounded-full bg-[#0E384C] px-4 py-3 text-white shadow-[0_18px_38px_rgba(14,56,76,0.3)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1E84B5] sm:bottom-7 sm:right-7 sm:px-5 sm:py-3.5"
-      >
-        <span className="relative grid h-7 w-7 place-items-center rounded-full bg-[#1E84B5] text-white">
-          {open ? <X className="h-4 w-4" /> : <MessageSquareText className="h-4 w-4" />}
-          {!open && (
+      {/* Center-Right Floating Launcher with Animated Robot */}
+      <AnimatePresence>
+        {!open && (
+          <motion.button
+            type="button"
+            initial={{ opacity: 0, x: 24, scale: 0.9 }}
+            animate={{ opacity: 1, x: 0, scale: 1 }}
+            exit={{ opacity: 0, x: 24, scale: 0.9 }}
+            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-label="Open AI dental receptionist Aria"
+            className="group pointer-events-auto fixed right-3 top-1/2 z-50 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-1 rounded-[22px] border border-white/15 bg-[#0B2A38] px-2 py-2.5 text-white shadow-[0_18px_44px_rgba(11,42,56,0.3)] hover:scale-[1.04] hover:bg-[#113C50] sm:right-5 sm:gap-1.5 sm:rounded-[26px] sm:px-2.5 sm:py-3"
+          >
+            {/* Subtle pulsing online ring */}
             <span
-              className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0E384C] bg-emerald-400"
               aria-hidden="true"
+              className="robo-ring pointer-events-none absolute inset-0 rounded-[22px] border border-[#5FD3F3]/45 sm:rounded-[26px]"
             />
-          )}
-        </span>
-        <span className="hidden text-sm font-bold tracking-tight sm:inline-flex sm:items-center sm:gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-[#5FB7E0]" />
-          {open ? "Close Chat" : "AI Receptionist"}
-        </span>
-      </button>
+
+            <span className="relative grid h-11 w-11 place-items-center rounded-2xl bg-[#1574A3]/35 ring-1 ring-white/15 transition-colors duration-300 group-hover:bg-[#1574A3]/55 sm:h-[52px] sm:w-[52px]">
+              <AnimatedAriaRobot size={42} animated className="sm:h-12 sm:w-12" />
+              <span
+                className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-[#0B2A38] bg-emerald-400"
+                aria-hidden="true"
+              />
+            </span>
+
+            <span className="text-[10px] font-bold tracking-[0.04em] text-white/95 sm:text-[11px]">
+              <span className="sm:hidden">Aria</span>
+              <span className="hidden sm:inline">Ask Aria</span>
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

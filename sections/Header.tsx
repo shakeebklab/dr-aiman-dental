@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { Menu, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/Button";
@@ -18,7 +18,7 @@ export function Header() {
   const activeSection = useActiveSection(sectionIds);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 20);
 
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -47,109 +47,114 @@ export function Header() {
 
   return (
     <motion.header
-      initial={{ y: -40, opacity: 0 }}
+      initial={{ y: -28, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      className="sticky top-0 z-50 border-b border-[#0E384C1A] bg-[#EFF8FF]/95"
+      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      className={cn(
+        "sticky top-0 z-40 border-b transition-colors duration-300",
+        scrolled
+          ? "border-[#0B2A38]/10 bg-white shadow-[0_8px_28px_rgba(11,42,56,0.06)]"
+          : "border-[#0B2A38]/8 bg-[#FAFBFD]",
+      )}
     >
-      <div
+      <Container
         className={cn(
-          "transition-all duration-300",
-          scrolled ? "bg-white shadow-[0_14px_36px_rgba(14,56,76,0.08)]" : "",
+          "flex items-center justify-between gap-4 transition-[min-height] duration-300",
+          scrolled ? "min-h-[68px] sm:min-h-[74px]" : "min-h-[74px] sm:min-h-[84px]",
         )}
       >
-        <Container
-          className={cn(
-            "flex items-center justify-between gap-4 transition-[min-height] duration-300 sm:gap-6",
-            scrolled ? "min-h-[72px] sm:min-h-[80px]" : "min-h-[78px] sm:min-h-[92px]",
-          )}
+        <Link
+          href="#home"
+          className="group shrink-0"
+          aria-label={`${CLINIC_CONFIG.clinicName} home`}
         >
-          <Link href="#home" className="group shrink-0" aria-label={`${CLINIC_CONFIG.clinicName} home`}>
-            <span className="flex items-center gap-2.5 text-[24px] font-bold tracking-[-0.03em] text-[#0E384C] sm:gap-3 sm:text-[32px]">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#1E84B5] text-base text-white transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-105 sm:h-11 sm:w-11 sm:text-lg">
-                {CLINIC_CONFIG.brandInitial}
-              </span>
-              <span className="leading-none">
+          <span className="flex items-center gap-2.5 sm:gap-3">
+            <span className="font-display grid h-10 w-10 place-items-center rounded-xl bg-[#0B2A38] text-lg font-semibold text-white transition-colors duration-300 group-hover:bg-[#1574A3]">
+              {CLINIC_CONFIG.brandInitial}
+            </span>
+            <span className="leading-none">
+              <span className="font-display block text-[21px] font-semibold tracking-[-0.02em] text-[#0B2A38] sm:text-[24px]">
                 {CLINIC_CONFIG.brandPrimary}
-                <span className="mt-1 block text-[10px] font-medium tracking-[0.12em] text-[#527282] uppercase sm:text-xs">
-                  {CLINIC_CONFIG.brandSecondary}
-                </span>
+              </span>
+              <span className="mt-1 block text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#4A6572]">
+                {CLINIC_CONFIG.brandSecondary}
               </span>
             </span>
-          </Link>
+          </span>
+        </Link>
 
-          <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-8">
-            {navigation.map((item) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className="nav-link"
-                aria-current={activeSection === item.id ? "true" : undefined}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-
-          <div className="hidden xl:block">
-            <Button href="#contact">Book Appointment</Button>
-          </div>
-
-          <button
-            type="button"
-            className="grid h-11 w-11 place-items-center rounded-full border border-[#0E384C1A] bg-white text-[#0E384C] lg:hidden"
-            onClick={() => setOpen((value) => !value)}
-            aria-label={open ? "Close navigation" : "Open navigation"}
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-          >
-            <span
-              className={cn(
-                "transition-transform duration-300",
-                open ? "rotate-90" : "rotate-0",
-              )}
+        <nav aria-label="Main" className="hidden items-center gap-6 lg:flex xl:gap-7">
+          {navigation.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              className="nav-link"
+              aria-current={activeSection === item.id ? "true" : undefined}
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </span>
-          </button>
-        </Container>
+              {item.label}
+            </Link>
+          ))}
+        </nav>
 
-        <div
-          id="mobile-menu"
-          inert={!open}
-          className={cn(
-            "overflow-hidden border-t border-[#0E384C1A] bg-white transition-all duration-500 lg:hidden",
-            open ? "max-h-[560px] opacity-100" : "max-h-0 border-t-transparent opacity-0",
-          )}
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#0B2A38]/12 bg-white px-3.5 py-2 text-[13px] font-semibold text-[#0B2A38] hover:border-[#1574A3] hover:text-[#1574A3]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5 text-[#1574A3]" />
+            <span>Doctor Portal</span>
+          </Link>
+          <div className="hidden xl:block">
+            <Button href="#contact">Book Visit</Button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-[#0B2A38]/14 bg-white text-[#0B2A38] lg:hidden"
+          onClick={() => setOpen((value) => !value)}
+          aria-label={open ? "Close navigation" : "Open navigation"}
+          aria-expanded={open}
+          aria-controls="mobile-menu"
         >
-          <Container className="flex flex-col gap-5 py-6">
-            {navigation.map((item, index) => (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={cn(
-                  "text-lg font-medium transition-all duration-500",
-                  activeSection === item.id ? "text-[#1E84B5]" : "text-[#0E384C]",
-                  open ? "translate-x-0 opacity-100" : "-translate-x-4 opacity-0",
-                )}
-                style={{ transitionDelay: open ? `${index * 50}ms` : "0ms" }}
-                onClick={() => setOpen(false)}
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </Container>
+
+      <div
+        id="mobile-menu"
+        inert={!open}
+        className={cn(
+          "overflow-hidden border-t border-[#0B2A38]/10 bg-white transition-all duration-300 lg:hidden",
+          open ? "max-h-[560px] opacity-100" : "max-h-0 border-t-transparent opacity-0",
+        )}
+      >
+        <Container className="flex flex-col gap-4 py-6">
+          {navigation.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
               className={cn(
-                "transition-all duration-500",
-                open ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+                "text-base font-semibold transition-colors",
+                activeSection === item.id ? "text-[#1574A3]" : "text-[#0B2A38]",
               )}
-              style={{ transitionDelay: open ? `${navigation.length * 50}ms` : "0ms" }}
               onClick={() => setOpen(false)}
             >
-              <Button href="#contact">Book Appointment</Button>
-            </div>
-          </Container>
-        </div>
+              {item.label}
+            </Link>
+          ))}
+          <Link
+            href="/admin"
+            onClick={() => setOpen(false)}
+            className="inline-flex items-center gap-2 border-t border-[#0B2A38]/10 pt-4 text-sm font-semibold text-[#1574A3]"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            Doctor Portal
+          </Link>
+          <div onClick={() => setOpen(false)}>
+            <Button href="#contact">Book Visit</Button>
+          </div>
+        </Container>
       </div>
     </motion.header>
   );

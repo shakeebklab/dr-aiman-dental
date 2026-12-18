@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Loader2,
   Lock,
-  Sparkles,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useBooking } from "@/components/BookingProvider";
@@ -141,7 +140,6 @@ export function ContactForm() {
     }
   }, []);
 
-  // Initialize default date to the first upcoming open clinic day.
   useEffect(() => {
     if (!preferredDate && upcomingDays.length > 0) {
       setPreferredDate(upcomingDays[0].iso);
@@ -177,7 +175,6 @@ export function ContactForm() {
     return found ? `Unavailable: ${found.reason}` : null;
   }, [blockedDates, preferredDate]);
 
-  // If the currently selected time slot becomes unavailable, auto-pick the next free slot.
   useEffect(() => {
     if (blockedDateReason) return;
     if (unavailableSlots[preferredTime]) {
@@ -284,12 +281,12 @@ export function ContactForm() {
   }
 
   return (
-    <div className="rounded-[24px] bg-white p-5 shadow-[0_24px_70px_rgba(14,56,76,0.1)] sm:rounded-[30px] sm:p-9">
-      {/* Booking mode tabs */}
+    <div className="rounded-[28px] border border-[#0B2A38]/10 bg-white p-6 shadow-[0_22px_60px_rgba(11,42,56,0.08)] sm:p-9">
+      {/* Booking mode segmented tabs */}
       <div
         role="tablist"
         aria-label="Booking options"
-        className="mb-6 grid grid-cols-2 gap-2 rounded-[18px] bg-[#EFF8FF] p-1.5"
+        className="mb-7 grid grid-cols-2 gap-1.5 rounded-[16px] border border-[#0B2A38]/8 bg-[#F1F6F9] p-1"
       >
         <button
           type="button"
@@ -297,10 +294,10 @@ export function ContactForm() {
           aria-selected={activeTab === "request"}
           onClick={() => setActiveTab("request")}
           className={cn(
-            "flex cursor-pointer items-center justify-center gap-2 rounded-[14px] px-3 py-2.5 text-sm font-semibold transition-all duration-300 sm:px-4 sm:text-[15px]",
+            "flex cursor-pointer items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-sm font-semibold transition-all duration-200",
             activeTab === "request"
-              ? "bg-[#0E384C] text-white shadow-[0_8px_20px_rgba(14,56,76,0.18)]"
-              : "text-[#0E384C] hover:bg-white/70",
+              ? "bg-[#0B2A38] text-white shadow-[0_6px_16px_rgba(11,42,56,0.18)]"
+              : "text-[#0B2A38] hover:bg-white/70",
           )}
         >
           <CalendarCheck2 className="h-4 w-4 shrink-0" />
@@ -313,10 +310,10 @@ export function ContactForm() {
           aria-selected={activeTab === "live"}
           onClick={() => setActiveTab("live")}
           className={cn(
-            "flex cursor-pointer items-center justify-center gap-2 rounded-[14px] px-3 py-2.5 text-sm font-semibold transition-all duration-300 sm:px-4 sm:text-[15px]",
+            "flex cursor-pointer items-center justify-center gap-2 rounded-[12px] px-3 py-2.5 text-sm font-semibold transition-all duration-200",
             activeTab === "live"
-              ? "bg-[#1E84B5] text-white shadow-[0_8px_20px_rgba(30,132,181,0.28)]"
-              : "text-[#0E384C] hover:bg-white/70",
+              ? "bg-[#1574A3] text-white shadow-[0_6px_16px_rgba(21,116,163,0.24)]"
+              : "text-[#0B2A38] hover:bg-white/70",
           )}
         >
           <span
@@ -334,19 +331,19 @@ export function ContactForm() {
         <div role="tabpanel" aria-label="Book Live Slot">
           {calUrl ? (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[18px] bg-[#EFF8FF] px-4 py-3 text-sm text-[#0E384C]">
-                <span className="font-medium">Live Calendar · Real-time clinic availability</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] border border-[#0B2A38]/8 bg-[#F1F6F9] px-4 py-3 text-sm text-[#0B2A38]">
+                <span className="font-semibold">Live Calendar · Real-time clinic availability</span>
                 <a
                   href={calUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#1E84B5] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#1574A3] hover:underline"
                 >
                   Open in new tab
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               </div>
-              <div className="overflow-hidden rounded-[20px] border border-[#0E384C14] bg-[#EFF8FF]/40">
+              <div className="overflow-hidden rounded-[18px] border border-[#0B2A38]/10 bg-[#F1F6F9]/40">
                 <iframe
                   src={calEmbedUrl}
                   title={`Book a live appointment at ${CLINIC_CONFIG.clinicName}`}
@@ -356,23 +353,19 @@ export function ContactForm() {
               </div>
             </div>
           ) : (
-            <div className="space-y-5">
-              <div className="rounded-[20px] border border-[#1E84B5]/20 bg-[#EFF8FF] p-4 sm:p-5">
-                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-[#1E84B5]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Live Slot Availability
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-[#0E384C] sm:text-xl">
+            <div className="space-y-6">
+              <div className="border-b border-[#0B2A38]/10 pb-4">
+                <h3 className="font-display text-xl font-semibold text-[#0B2A38] sm:text-2xl">
                   Pick an Open Slot with {CLINIC_CONFIG.leadDoctorName}
                 </h3>
-                <p className="mt-1.5 text-xs text-[#527282] sm:text-sm">
-                  Already-booked or clinic-closed times are automatically locked so double-booking
-                  never happens.
+                <p className="mt-1 text-sm text-[#4A6572]">
+                  Booked and closed times are locked automatically at the database level so
+                  double-booking never happens.
                 </p>
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-[#0E384C]">
+                <label className="mb-2 block text-sm font-semibold text-[#0B2A38]">
                   1. Treatment &amp; Current Fee
                 </label>
                 <select
@@ -389,7 +382,7 @@ export function ContactForm() {
               </div>
 
               <div>
-                <span className="mb-2 block text-sm font-medium text-[#0E384C]">
+                <span className="mb-2 block text-sm font-semibold text-[#0B2A38]">
                   2. Available Dates
                 </span>
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -403,18 +396,18 @@ export function ContactForm() {
                         disabled={isBlocked}
                         onClick={() => setPreferredDate(day.iso)}
                         className={cn(
-                          "rounded-[14px] border px-2 py-2.5 text-center transition-all",
+                          "tabular-nums rounded-[12px] border px-2 py-2.5 text-center transition-all",
                           isBlocked
-                            ? "cursor-not-allowed border-[#0E384C10] bg-slate-100 text-slate-400 opacity-70"
+                            ? "cursor-not-allowed border-[#0B2A38]/8 bg-slate-100 text-slate-400 opacity-75"
                             : active
-                              ? "cursor-pointer border-[#1E84B5] bg-[#1E84B5] text-white shadow-[0_8px_18px_rgba(30,132,181,0.24)]"
-                              : "cursor-pointer border-[#0E384C14] bg-[#EFF8FF]/60 text-[#0E384C] hover:border-[#1E84B5]/50",
+                              ? "cursor-pointer border-[#1574A3] bg-[#1574A3] text-white shadow-[0_6px_14px_rgba(21,116,163,0.22)]"
+                              : "cursor-pointer border-[#0B2A38]/12 bg-[#FAFBFD] text-[#0B2A38] hover:border-[#1574A3]/55 hover:bg-[#E7F4FA]",
                         )}
                       >
                         <span className="block text-[11px] font-semibold uppercase opacity-80">
                           {day.dayName}
                         </span>
-                        <span className="mt-0.5 block text-xs font-bold sm:text-sm">
+                        <span className="mt-0.5 block text-xs font-bold sm:text-[13px]">
                           {isBlocked ? "Closed" : day.shortDate}
                         </span>
                       </button>
@@ -425,10 +418,8 @@ export function ContactForm() {
 
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm font-medium text-[#0E384C]">
-                    3. Open Time Slots
-                  </span>
-                  <span className="text-xs font-medium text-[#527282]">
+                  <span className="text-sm font-semibold text-[#0B2A38]">3. Open Time Slots</span>
+                  <span className="tabular-nums text-xs font-medium text-[#4A6572]">
                     {loadingSlots
                       ? "Checking slots..."
                       : blockedDateReason
@@ -448,17 +439,17 @@ export function ContactForm() {
                         disabled={isDisabled}
                         onClick={() => setPreferredTime(slot)}
                         className={cn(
-                          "flex items-center justify-between gap-2 rounded-[14px] border px-3 py-2.5 text-xs font-semibold transition-all sm:text-[13px]",
+                          "tabular-nums flex items-center justify-between gap-2 rounded-[12px] border px-3.5 py-3 text-xs font-semibold transition-all sm:text-[13px]",
                           isDisabled
                             ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
                             : active
-                              ? "cursor-pointer border-[#0E384C] bg-[#0E384C] text-white shadow-[0_8px_18px_rgba(14,56,76,0.2)]"
-                              : "cursor-pointer border-[#0E384C14] bg-white text-[#0E384C] hover:border-[#1E84B5]/60 hover:bg-[#EFF8FF]",
+                              ? "cursor-pointer border-[#0B2A38] bg-[#0B2A38] text-white shadow-[0_6px_14px_rgba(11,42,56,0.18)]"
+                              : "cursor-pointer border-[#0B2A38]/12 bg-white text-[#0B2A38] hover:border-[#1574A3]/60 hover:bg-[#E7F4FA]/70",
                         )}
                       >
                         <span className={cn(isDisabled && "line-through")}>{slot}</span>
                         {reason && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-500">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
                             <Lock className="h-2.5 w-2.5" />
                             {reason === "booked" ? "Booked" : "Closed"}
                           </span>
@@ -469,7 +460,7 @@ export function ContactForm() {
                 </div>
               </div>
 
-              <div className="pt-2">
+              <div className="pt-1">
                 <Button
                   type="button"
                   disabled={availableSlotCount === 0}
@@ -486,9 +477,11 @@ export function ContactForm() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate role="tabpanel" aria-label="Request Appointment">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-4.5 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-2 block text-sm font-medium text-[#0E384C]">Full Name *</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[#0B2A38]">
+                Full Name *
+              </span>
               <input
                 name="name"
                 type="text"
@@ -502,7 +495,7 @@ export function ContactForm() {
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-sm font-medium text-[#0E384C]">Email *</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[#0B2A38]">Email *</span>
               <input
                 name="email"
                 type="email"
@@ -516,7 +509,7 @@ export function ContactForm() {
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-sm font-medium text-[#0E384C]">Phone</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[#0B2A38]">Phone</span>
               <input
                 name="phone"
                 type="tel"
@@ -529,7 +522,7 @@ export function ContactForm() {
             </label>
 
             <label className="block">
-              <span className="mb-2 block text-sm font-medium text-[#0E384C]">Service *</span>
+              <span className="mb-1.5 block text-sm font-semibold text-[#0B2A38]">Service *</span>
               <select
                 name="service"
                 value={selectedService}
@@ -545,8 +538,8 @@ export function ContactForm() {
             </label>
 
             <label className="block">
-              <span className="mb-2 flex items-center gap-1.5 text-sm font-medium text-[#0E384C]">
-                <Calendar className="h-4 w-4 text-[#1E84B5]" />
+              <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-[#0B2A38]">
+                <Calendar className="h-4 w-4 text-[#1574A3]" />
                 Preferred Date *
               </span>
               <input
@@ -556,17 +549,17 @@ export function ContactForm() {
                 min={todayISO}
                 value={preferredDate}
                 onChange={(event) => setPreferredDate(event.target.value)}
-                className="form-field"
+                className="form-field tabular-nums"
               />
             </label>
 
             <label className="block">
-              <span className="mb-2 flex items-center justify-between gap-2 text-sm font-medium text-[#0E384C]">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-sm font-semibold text-[#0B2A38]">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-[#1E84B5]" />
-                  Preferred Time Slot *
+                  <Clock className="h-4 w-4 text-[#1574A3]" />
+                  Time Slot *
                 </span>
-                <span className="text-xs font-normal text-[#527282]">
+                <span className="tabular-nums text-xs font-medium text-[#4A6572]">
                   {loadingSlots
                     ? "Checking..."
                     : blockedDateReason
@@ -580,7 +573,7 @@ export function ContactForm() {
                 disabled={Boolean(blockedDateReason) || availableSlotCount === 0}
                 value={preferredTime}
                 onChange={(event) => setPreferredTime(event.target.value)}
-                className="form-field disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+                className="form-field tabular-nums disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
               >
                 {TIME_SLOTS.map((slot) => {
                   const reason = unavailableSlots[slot];
@@ -598,14 +591,14 @@ export function ContactForm() {
             </label>
 
             {blockedDateReason && (
-              <div className="sm:col-span-2 flex items-center gap-2 rounded-[14px] border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900">
+              <div className="flex items-center gap-2 rounded-[12px] border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900 sm:col-span-2">
                 <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
                 <span>{blockedDateReason}</span>
               </div>
             )}
 
             <label className="block sm:col-span-2">
-              <span className="mb-2 block text-sm font-medium text-[#0E384C]">
+              <span className="mb-1.5 block text-sm font-semibold text-[#0B2A38]">
                 Notes or Symptoms (Optional)
               </span>
               <textarea
@@ -626,7 +619,7 @@ export function ContactForm() {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-5 flex items-start gap-2.5 rounded-[16px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+                className="mt-5 flex items-start gap-2.5 rounded-[14px] border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
                 <span>{errorMsg}</span>
@@ -657,46 +650,46 @@ export function ContactForm() {
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="mt-6 rounded-[20px] border border-[#1E84B5]/25 bg-[#EFF8FF] p-5 text-sm text-[#0E384C]"
+                className="mt-6 rounded-[18px] border border-[#1574A3]/25 bg-[#E7F4FA]/70 p-5 text-sm text-[#0B2A38]"
               >
                 <div className="flex items-start gap-3">
-                  <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1E84B5]" />
+                  <CircleCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1574A3]" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-base font-bold text-[#0E384C]">
+                    <p className="text-base font-bold text-[#0B2A38]">
                       Appointment Confirmed for {confirmation.fullName}
                     </p>
-                    <p className="mt-1 text-[#527282]">
+                    <p className="mt-1 text-[#4A6572]">
                       Your selected slot is now reserved and locked for other visitors. Details sent
-                      to <span className="font-semibold text-[#0E384C]">{confirmation.email}</span>.
+                      to <span className="font-semibold text-[#0B2A38]">{confirmation.email}</span>.
                     </p>
-                    <dl className="mt-3 grid gap-2 rounded-[14px] bg-white p-3 sm:grid-cols-3">
+                    <dl className="mt-3 grid gap-3 border-t border-[#1574A3]/15 pt-3 sm:grid-cols-3">
                       <div>
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1E84B5]">
+                        <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1574A3]">
                           Service
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-[#0E384C]">
+                        <dd className="mt-0.5 font-semibold text-[#0B2A38]">
                           {confirmation.service}
                           {confirmation.servicePrice ? ` (${confirmation.servicePrice})` : ""}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1E84B5]">
+                        <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1574A3]">
                           Reserved Date
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-[#0E384C]">
+                        <dd className="tabular-nums mt-0.5 font-semibold text-[#0B2A38]">
                           {formatReadableDate(confirmation.preferredDate)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#1E84B5]">
+                        <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#1574A3]">
                           Time Slot
                         </dt>
-                        <dd className="mt-0.5 font-semibold text-[#0E384C]">
+                        <dd className="tabular-nums mt-0.5 font-semibold text-[#0B2A38]">
                           {confirmation.preferredTime}
                         </dd>
                       </div>
                     </dl>
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#527282]">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A6572]">
                       <span>
                         {confirmation.backendMode === "supabase"
                           ? "Saved to live clinic database"
@@ -706,7 +699,7 @@ export function ContactForm() {
                       <button
                         type="button"
                         onClick={() => setConfirmation(null)}
-                        className="cursor-pointer font-semibold text-[#1E84B5] hover:underline"
+                        className="cursor-pointer font-semibold text-[#1574A3] hover:underline"
                       >
                         Dismiss
                       </button>
